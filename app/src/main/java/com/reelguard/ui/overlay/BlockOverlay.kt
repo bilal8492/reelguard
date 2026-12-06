@@ -32,7 +32,7 @@ private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
 private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
 
 /** The block screen's colours: the same red-tinted "limit reached" look as the widget and the app, in light and dark. */
-private class Palette(night: Boolean) {
+private class Palette(private val night: Boolean) {
     val scrim = (if (night) 0xF20D0D0D else 0xF2F6F6F3).toInt()
     val card = (if (night) 0xFF2B1A1A else 0xFFFCE6E6).toInt()
     val ink = (if (night) 0xFFF0EFEC else 0xFF0B0B0B).toInt()
@@ -44,10 +44,8 @@ private class Palette(night: Boolean) {
     val primary = (if (night) 0xFF3987E5 else 0xFF2A78D6).toInt()
     val onPrimary = (if (night) 0xFF001B3A else 0xFFFFFFFF).toInt()
     val secondary = (if (night) 0xFF242422 else 0xFFEDECE7).toInt()
-    private val shorts = (if (night) 0xFF3987E5 else 0xFF2A78D6).toInt()
-    private val reels = (if (night) 0xFFD95926 else 0xFFEB6834).toInt()
 
-    fun app(pkg: String) = if (pkg == Apps.YOUTUBE) shorts else reels
+    fun app(pkg: String) = Apps.color(pkg, night).toInt()
 }
 
 /** A full ring in the status colour, drawn behind the count on the block screen. */
@@ -211,7 +209,7 @@ class BlockOverlay(private val service: AccessibilityService) {
         val share = if (app.cap > 0) app.count.toFloat() / app.cap else 0f
         val name = label(app.label, 14f, p.soft).apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL }
         val count = label("${app.count}", 14f, p.ink, bold = true).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL }
-        addView(name, LinearLayout.LayoutParams(dp(56), WRAP))
+        addView(name, LinearLayout.LayoutParams(dp(80), WRAP))
         addView(
             BarView(themed, p.app(app.pkg), p.track, share),
             LinearLayout.LayoutParams(0, dp(8), 1f).apply {

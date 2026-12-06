@@ -189,9 +189,12 @@ fun DashboardContent(
             }
         }
 
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            AppTile(Apps.YOUTUBE, ls, state.settings, MaterialTheme.colorScheme.extra.seriesShorts, Modifier.weight(1f))
-            AppTile(Apps.INSTAGRAM, ls, state.settings, MaterialTheme.colorScheme.extra.seriesReels, Modifier.weight(1f))
+        Apps.all.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                pair.forEach { pkg ->
+                    AppTile(pkg, ls, state.settings, MaterialTheme.colorScheme.extra.app(pkg), Modifier.weight(1f))
+                }
+            }
         }
     }
 }

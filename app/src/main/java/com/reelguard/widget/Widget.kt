@@ -159,11 +159,7 @@ private fun statusColor(
 private fun appColor(
     pkg: String,
     night: Boolean,
-): Int =
-    when (pkg) {
-        Apps.YOUTUBE -> if (night) 0xFF3987E5 else 0xFF2A78D6
-        else -> if (night) 0xFFD95926 else 0xFFEB6834
-    }.toInt()
+): Int = Apps.color(pkg, night).toInt()
 
 @Composable
 private fun WidgetContent(
@@ -190,18 +186,31 @@ private fun WidgetContent(
         DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(Instant.ofEpochMilli(resetAt).atZone(ZoneId.systemDefault()))
     val resets = context.getString(R.string.widget_resets, resetTime)
     val glow = RingBitmap.glow(300, statusColor(state.status, night), if (night) 0x4D else 0x38)
-    val pkgs = Apps.all.filter { it in settings.monitoredApps }
+    val monitored = Apps.all.filter { it in settings.monitoredApps }
+    // Keep the widget compact: with more than two apps monitored, list those that counted today (and pad to two).
+    val active = monitored.filter { (state.counts[it] ?: 0) > 0 }
+    val pkgs =
+        if (monitored.size <= 2) {
+            monitored
+        } else {
+            (active + monitored.filterNot { it in active }.take((2 - active.size).coerceAtLeast(0))).sortedBy { monitored.indexOf(it) }
+        }
+    // More than two rows do not fit next to bars, so they show a dot, the name and the count only.
+    val compact = pkgs.size > 2
 
     @Composable
-    fun Rows(barWidthDp: Int) {
-        pkgs.forEach { pkg ->
+    fun Rows(
+        barWidthDp: Int,
+        list: List<String> = pkgs,
+    ) {
+        list.forEach { pkg ->
             val cap = settings.perAppLimits[pkg] ?: state.limit
             val count = state.counts[pkg] ?: 0
             val share = if (cap > 0) count.toFloat() / cap else 0f
             AppRow(
                 Apps.shortLabel(pkg),
                 count,
-                RingBitmap.bar(share, barWidthDp * 3, 24, appColor(pkg, night), track),
+                if (compact) null else RingBitmap.bar(share, barWidthDp * 3, 24, appColor(pkg, night), track),
                 appColor(pkg, night),
                 barWidthDp,
             )
@@ -221,7 +230,15 @@ private fun WidgetContent(
                     Column(modifier = GlanceModifier.padding(start = 16.dp)) {
                         StatusPill(status, state.status, 13)
                         Spacer(GlanceModifier.height(8.dp))
-                        Rows(96)
+                        if (compact) {
+                            Row {
+                                Column { Rows(0, pkgs.take(2)) }
+                                Spacer(GlanceModifier.width(12.dp))
+                                Column { Rows(0, pkgs.drop(2)) }
+                            }
+                        } else {
+                            Rows(96)
+                        }
                         Spacer(GlanceModifier.height(6.dp))
                         Text(resets, style = TextStyle(color = InkSoft, fontSize = 11.sp))
                     }
@@ -266,7 +283,7 @@ private fun StatusPill(
 private fun AppRow(
     label: String,
     count: Int,
-    bar: Bitmap,
+    bar: Bitmap?,
     dotColor: Int,
     barWidthDp: Int,
 ) {
@@ -278,10 +295,10 @@ private fun AppRow(
         ) {}
         Text(
             label,
-            modifier = GlanceModifier.width(46.dp).padding(start = 6.dp),
+            modifier = GlanceModifier.width(56.dp).padding(start = 6.dp),
             style = TextStyle(color = InkSoft, fontSize = 12.sp, fontWeight = FontWeight.Medium),
         )
-        Image(ImageProvider(bar), null, modifier = GlanceModifier.size(width = barWidthDp.dp, height = 8.dp))
+        if (bar != null) Image(ImageProvider(bar), null, modifier = GlanceModifier.size(width = barWidthDp.dp, height = 8.dp))
         Text(
             "$count",
             modifier = GlanceModifier.padding(start = 8.dp),
