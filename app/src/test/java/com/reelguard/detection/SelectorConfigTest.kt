@@ -9,10 +9,23 @@ class SelectorConfigTest {
     private val bundled = File("src/main/assets/selectors.json").readText()
 
     @Test
-    fun `bundled selectors parse and cover both apps`() {
+    fun `bundled selectors parse and cover every supported app`() {
         val cfg = SelectorConfig.parse(bundled)
-        cfg.apps.keys shouldBe setOf("com.google.android.youtube", "com.instagram.android")
+        cfg.apps.keys shouldBe com.reelguard.data.datastore.Apps.all.toSet()
         cfg.notice.contains("VERIFY") shouldBe true
+    }
+
+    @Test
+    fun `snapchat and facebook need two signals so other tabs and feeds are not counted`() {
+        val cfg = SelectorConfig.parse(bundled)
+        val snap = cfg.entryFor("com.snapchat.android", 1)!!
+        // Snapchat's bottom bar always carries a "Spotlight" label, so that signal alone must never be enough.
+        snap.threshold shouldBe 2
+        snap.viewIds shouldBe listOf("spotlight_container")
+        snap.itemContainerIds shouldBe listOf("opera_viewer")
+        val fb = cfg.entryFor("com.facebook.katana", 1)!!
+        fb.threshold shouldBe 2
+        fb.signatureDescKeywords shouldBe listOf("'s reels")
     }
 
     @Test

@@ -2,6 +2,8 @@ package com.reelguard.ui.history
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -84,6 +86,7 @@ private fun fmt(
     f: DateTimeFormatter,
 ) = LocalDate.parse(key).format(f)
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HistoryScreen(vm: HistoryViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -110,9 +113,12 @@ fun HistoryScreen(vm: HistoryViewModel = hiltViewModel()) {
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            LegendDot(MaterialTheme.colorScheme.extra.seriesShorts, Apps.shortLabel(Apps.YOUTUBE))
-                            LegendDot(MaterialTheme.colorScheme.extra.seriesReels, Apps.shortLabel(Apps.INSTAGRAM))
+                        FlowRow(
+                            Modifier.weight(1f).padding(end = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Apps.all.forEach { pkg -> LegendDot(MaterialTheme.colorScheme.extra.app(pkg), Apps.shortLabel(pkg)) }
                         }
                         Text(
                             stringResource(R.string.hist_limit_label, s.limit),
@@ -122,8 +128,7 @@ fun HistoryScreen(vm: HistoryViewModel = hiltViewModel()) {
                     }
                     StackedBarChart(
                         days = s.days,
-                        shortsKey = Apps.YOUTUBE,
-                        reelsKey = Apps.INSTAGRAM,
+                        apps = Apps.all,
                         limit = s.limit,
                         selected = idx,
                         onSelect = { selected = it },
@@ -145,8 +150,7 @@ fun HistoryScreen(vm: HistoryViewModel = hiltViewModel()) {
                         stringResource(
                             R.string.hist_selected,
                             fmt(day.dayKey, dayFormat),
-                            day.perApp[Apps.YOUTUBE] ?: 0,
-                            day.perApp[Apps.INSTAGRAM] ?: 0,
+                            Apps.all.joinToString(" · ") { "${Apps.shortLabel(it)} ${day.perApp[it] ?: 0}" },
                         ),
                         style = MaterialTheme.typography.titleSmall,
                     )

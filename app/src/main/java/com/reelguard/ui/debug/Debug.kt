@@ -134,4 +134,4 @@ private fun AppCard(
 
 private fun Boolean.mark() = if (this) "✔" else "✘"
 
-private fun pkgSurface(pkg: String) = if (pkg == Apps.YOUTUBE) "Shorts" else "Reels"
+private fun pkgSurface(pkg: String) = Apps.shortLabel(pkg)

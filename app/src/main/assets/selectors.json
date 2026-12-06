@@ -7,15 +7,40 @@
       "entries": [
         {
           "isDefault": true,
-          "viewIds": ["reel_player_page_container", "reel_recycler", "reel_watch_fragment_root", "shorts_player_container"],
-          "signatureViewIds": ["reel_channel_bar", "reel_dyn_headline", "shorts_video_title"],
-          "adViewIds": ["ad_badge", "reel_ad_badge"],
-          "actionDescriptions": ["like this video", "dislike this video", "comments", "share", "remix"],
+          "viewIds": [
+            "reel_player_page_container",
+            "reel_recycler",
+            "reel_watch_fragment_root",
+            "shorts_player_container"
+          ],
+          "signatureViewIds": [
+            "reel_channel_bar",
+            "reel_dyn_headline",
+            "shorts_video_title"
+          ],
+          "adViewIds": [
+            "ad_badge",
+            "reel_ad_badge"
+          ],
+          "actionDescriptions": [
+            "like this video",
+            "dislike this video",
+            "comments",
+            "share",
+            "remix"
+          ],
           "minActionMatches": 3,
-          "pagerClasses": ["RecyclerView", "ViewPager"],
+          "pagerClasses": [
+            "RecyclerView",
+            "ViewPager"
+          ],
           "pagerFillRatio": 0.85,
-          "tabLabels": ["Shorts"],
-          "titleKeywords": ["shorts"],
+          "tabLabels": [
+            "Shorts"
+          ],
+          "titleKeywords": [
+            "shorts"
+          ],
           "threshold": 2,
           "settleMs": 800,
           "recentSize": 5,
@@ -29,20 +54,114 @@
       "entries": [
         {
           "isDefault": true,
-          "viewIds": ["clips_viewer_view_pager", "clips_video_container", "root_clips_layout", "clips_swipe_refresh_container"],
-          "signatureViewIds": ["clips_author_username", "clips_caption_component", "clips_caption"],
-          "adViewIds": ["clips_ad_cta_button", "sponsored_label"],
-          "actionDescriptions": ["like", "comment", "share", "audio", "follow"],
+          "viewIds": [
+            "clips_viewer_view_pager",
+            "clips_video_container",
+            "root_clips_layout",
+            "clips_swipe_refresh_container"
+          ],
+          "signatureViewIds": [
+            "clips_author_username",
+            "clips_caption_component",
+            "clips_caption"
+          ],
+          "adViewIds": [
+            "clips_ad_cta_button",
+            "sponsored_label"
+          ],
+          "actionDescriptions": [
+            "like",
+            "comment",
+            "share",
+            "audio",
+            "follow"
+          ],
           "minActionMatches": 3,
-          "pagerClasses": ["RecyclerView", "ViewPager"],
+          "pagerClasses": [
+            "RecyclerView",
+            "ViewPager"
+          ],
           "pagerFillRatio": 0.85,
-          "tabLabels": ["Reels"],
+          "tabLabels": [
+            "Reels"
+          ],
           "titleKeywords": [],
           "threshold": 2,
           "settleMs": 800,
           "recentSize": 5,
           "reenterWindowMs": 10000,
           "outdatedAfterMs": 120000
+        }
+      ]
+    },
+    "com.snapchat.android": {
+      "label": "Snapchat Spotlight",
+      "entries": [
+        {
+          "isDefault": true,
+          "viewIds": [
+            "spotlight_container"
+          ],
+          "signatureViewIds": [],
+          "adViewIds": [],
+          "actionDescriptions": [],
+          "tabLabels": [
+            "Spotlight"
+          ],
+          "titleKeywords": [
+            "spotlight"
+          ],
+          "minActionMatches": 3,
+          "pagerClasses": [
+            "RecyclerView",
+            "ViewPager"
+          ],
+          "pagerFillRatio": 0.85,
+          "threshold": 2,
+          "settleMs": 800,
+          "recentSize": 5,
+          "reenterWindowMs": 10000,
+          "outdatedAfterMs": 120000,
+          "itemContainerIds": [
+            "opera_viewer"
+          ]
+        }
+      ]
+    },
+    "com.facebook.katana": {
+      "label": "Facebook Reels",
+      "entries": [
+        {
+          "isDefault": true,
+          "viewIds": [],
+          "signatureViewIds": [],
+          "adViewIds": [],
+          "actionDescriptions": [
+            "like",
+            "comment",
+            "share"
+          ],
+          "tabLabels": [
+            "Reels"
+          ],
+          "titleKeywords": [
+            "reel"
+          ],
+          "minActionMatches": 3,
+          "pagerClasses": [
+            "RecyclerView",
+            "ViewPager"
+          ],
+          "pagerFillRatio": 0.85,
+          "threshold": 2,
+          "settleMs": 800,
+          "recentSize": 5,
+          "reenterWindowMs": 10000,
+          "outdatedAfterMs": 120000,
+          "signatureDescKeywords": [
+            "'s reels"
+          ],
+          "descSignatureMinLength": 24
         }
       ]
     }

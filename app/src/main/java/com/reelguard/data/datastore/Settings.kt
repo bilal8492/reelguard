@@ -1,23 +1,43 @@
 package com.reelguard.data.datastore
 
+/**
+ * One supported app: the name shown for its short-video feed and its fixed colour (ARGB) in light and dark.
+ * Colours are fixed per app so that charts, tiles, the widget and the block screen always agree.
+ */
+data class AppInfo(
+    val pkg: String,
+    val label: String,
+    val shortLabel: String,
+    val colorLight: Long,
+    val colorDark: Long,
+)
+
 object Apps {
     const val YOUTUBE = "com.google.android.youtube"
     const val INSTAGRAM = "com.instagram.android"
-    val all = listOf(YOUTUBE, INSTAGRAM)
+    const val SNAPCHAT = "com.snapchat.android"
+    const val FACEBOOK = "com.facebook.katana"
 
-    fun shortLabel(pkg: String) =
-        when (pkg) {
-            YOUTUBE -> "Shorts"
-            INSTAGRAM -> "Reels"
-            else -> pkg
-        }
+    val info =
+        listOf(
+            AppInfo(YOUTUBE, "YouTube Shorts", "Shorts", 0xFF2A78D6, 0xFF3987E5),
+            AppInfo(INSTAGRAM, "Instagram Reels", "Reels", 0xFFEB6834, 0xFFD95926),
+            AppInfo(SNAPCHAT, "Snapchat Spotlight", "Spotlight", 0xFF8A4FD8, 0xFFA977E8),
+            AppInfo(FACEBOOK, "Facebook Reels", "Facebook", 0xFF0E9F8E, 0xFF2DB8A6),
+        )
+    val all = info.map { it.pkg }
 
-    fun label(pkg: String) =
-        when (pkg) {
-            YOUTUBE -> "YouTube Shorts"
-            INSTAGRAM -> "Instagram Reels"
-            else -> pkg
-        }
+    private fun of(pkg: String) = info.firstOrNull { it.pkg == pkg }
+
+    fun shortLabel(pkg: String) = of(pkg)?.shortLabel ?: pkg
+
+    fun label(pkg: String) = of(pkg)?.label ?: pkg
+
+    /** ARGB colour of [pkg] for the series charts, tiles, widget and block screen. */
+    fun color(
+        pkg: String,
+        night: Boolean,
+    ): Long = of(pkg)?.let { if (night) it.colorDark else it.colorLight } ?: (if (night) 0xFFD95926 else 0xFFEB6834)
 }
 
 enum class FrictionMode { NONE, WAIT, PHRASE }

@@ -249,8 +249,7 @@ class DetectionEngine
             if (!stopWatcher.stopped(owner)) return
             scope.launch {
                 health.setConnected(false, System.currentTimeMillis())
-                channel.send(Msg.Signal(AppLeft(SystemClock.elapsedRealtime(), Apps.YOUTUBE)))
-                channel.send(Msg.Signal(AppLeft(SystemClock.elapsedRealtime(), Apps.INSTAGRAM)))
+                Apps.all.forEach { channel.send(Msg.Signal(AppLeft(SystemClock.elapsedRealtime(), it))) }
             }
         }
 

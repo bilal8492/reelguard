@@ -75,7 +75,14 @@ class EvaluateLimitTest {
     fun `combined limit blocks every monitored app`() {
         val st = EvaluateLimit.evaluate(mapOf(yt to 30, ig to 20), Settings(combinedLimit = 50))
         st.status shouldBe LimitStatus.REACHED
-        st.blockedApps shouldBe setOf(yt, ig)
+        st.blockedApps shouldBe Apps.all.toSet()
+    }
+
+    @Test
+    fun `snapchat and facebook count towards the combined limit`() {
+        val st = EvaluateLimit.evaluate(mapOf(yt to 10, ig to 10, Apps.SNAPCHAT to 20, Apps.FACEBOOK to 10), Settings(combinedLimit = 50))
+        st.total shouldBe 50
+        st.status shouldBe LimitStatus.REACHED
     }
 
     @Test
