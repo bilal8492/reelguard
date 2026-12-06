@@ -1,9 +1,9 @@
 # ReelGuard Privacy Policy
 
-ReelGuard helps you keep track of how many Instagram Reels and YouTube Shorts you watch each day.
+ReelGuard helps you keep track of how many Instagram Reels, YouTube Shorts, Snapchat Spotlight and Facebook Reels you watch each day.
 
 ## What the app does with the Accessibility Service
-- It checks whether the Reels or Shorts screen of Instagram or YouTube is currently shown, and counts how many different
+- It checks whether the Reels, Shorts or Spotlight screen of Instagram, YouTube, Snapchat or Facebook is currently shown, and counts how many different
   items you swipe through.
 - It does **not** read, record, store or transmit what the videos show or say, captions, usernames, comments, search
   terms or messages.
@@ -32,7 +32,7 @@ had not yet uploaded. Google Analytics keeps this data for a limited period (2 t
 settings).
 
 **Firebase Remote Config** downloads a small configuration file (the list of screen identifiers used for detection) so
-detection can be fixed after YouTube/Instagram updates. It uploads none of your data. Like any Firebase client, it
+detection can be fixed after app updates. It uploads none of your data. Like any Firebase client, it
 sends technical request data to Google (a Firebase installation ID, app ID and version, IP address, device model and
 OS version).
 

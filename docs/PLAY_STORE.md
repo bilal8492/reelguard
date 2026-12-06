@@ -66,7 +66,7 @@ install ReelGuard. (Google's description of the rule: <https://developers.google
 **Full description** (max 4000):
 
 ```
-ReelGuard counts the Instagram Reels and YouTube Shorts you watch each day and shows a "daily limit reached" screen when
+ReelGuard counts the Instagram Reels, YouTube Shorts, Snapchat Spotlight and Facebook Reels you watch each day and shows a "daily limit reached" screen when
 you hit the limit you chose. Regular videos, feeds, stories and messages are never blocked.
 
 HOW IT WORKS
@@ -89,18 +89,18 @@ PRIVATE BY DESIGN
 • Optional anonymous usage statistics (app opens and your country) are on by default and can be switched off in Settings.
 
 WHY IT NEEDS THE ACCESSIBILITY SERVICE
-Instagram and YouTube do not tell other apps what you are watching. ReelGuard uses Android's Accessibility Service only to
+Instagram, YouTube, Snapchat and Facebook do not tell other apps what you are watching. ReelGuard uses Android's Accessibility Service only to
 see whether the Reels or Shorts screen is showing and when you swipe to the next one. It ignores every other app. You turn
 it on yourself in Android Settings and can turn it off at any time. ReelGuard explains this before it asks for the permission.
 
 OPEN SOURCE
 ReelGuard is free and open source (MIT): https://github.com/bilal8492/reelguard
 
-ReelGuard is an independent app and is not affiliated with, endorsed by or sponsored by Instagram, Meta, YouTube or Google.
-Instagram, Reels, YouTube and Shorts are trademarks of their respective owners.
+ReelGuard is an independent app and is not affiliated with, endorsed by or sponsored by Instagram, Meta, Facebook, YouTube, Google or Snap.
+Instagram, Reels, Facebook, Snapchat, Spotlight, YouTube and Shorts are trademarks of their respective owners.
 ```
 
-> Trademark note: the names Instagram/YouTube appear only in the description with the disclaimer. Keep them out of the
+> Trademark note: the names Instagram/YouTube/Snapchat/Facebook appear only in the description with the disclaimer. Keep them out of the
 > app name, icon and screenshots' captions; "impersonation" and "intellectual property" are common rejection reasons.
 
 **Category**: Tools (alternative: Productivity or Lifestyle). **Tags**: pick from the list offered (for example *Digital wellbeing*).
@@ -130,7 +130,7 @@ set is optional.
 - **Target audience**: 18 and over (the app is about adult self-control; choosing under-13 triggers the Families policy).
 - **Ads**: *No, the app contains no ads.*
 - **App access**: all functionality is available without a login; no special instructions needed. (Mention that the
-  accessibility service must be enabled and that Instagram/YouTube are needed to see it count.)
+  accessibility service must be enabled and that Instagram/YouTube/Snapchat/Facebook are needed to see it count.)
 - **News app / government app / health / financial features**: *No* to all.
 - **Permissions** (the app's own, plus what libraries merge in; check `app/build/intermediates/merged_manifests/release/`
   after a build): `BIND_ACCESSIBILITY_SERVICE` (service, see section 7), `POST_NOTIFICATIONS` (limit warnings),
@@ -163,7 +163,7 @@ This is the text of `ob_disclosure_body` in `strings.xml`; the screen has "I und
 ## 7. Accessibility API declaration (Play Console form)
 
 **Core functionality that requires the Accessibility Service**
-ReelGuard lets users limit their own consumption of short-form video. It detects when Instagram Reels or YouTube Shorts is
+ReelGuard lets users limit their own consumption of short-form video. It detects when Instagram Reels, YouTube Shorts, Snapchat Spotlight or Facebook Reels is
 shown, counts the number of items the user views per day, and, once the daily limit chosen by the user is reached, shows
 a "Daily limit reached" screen over those two surfaces with a button to go to the home screen.
 
@@ -181,7 +181,7 @@ anything from the accessibility service, counts or settings.
 
 **Events and scope**
 `typeWindowStateChanged`, `typeWindowContentChanged`, `typeViewScrolled`. Content and scroll events from apps other than
-Instagram and YouTube are discarded immediately and never inspected.
+Instagram, YouTube, Snapchat and Facebook are discarded immediately and never inspected.
 
 **User consent and control**
 Prominent in-app disclosure with affirmative consent before directing the user to system settings; the user enables the
@@ -218,7 +218,7 @@ content."
 - **Play Protect appeal for the sideloaded APK** (only if you keep distributing it): Google offers a developer
   "Play Protect appeal" route (see the page linked at the top). Suggested text: *"ReelGuard (package `com.reelguard`)
   is an open-source digital-wellbeing app (<https://github.com/bilal8492/reelguard>). It uses an accessibility service
-  only to detect whether Instagram Reels or YouTube Shorts is on screen and to count swipes, and it shows a
+  only to detect whether Instagram Reels, YouTube Shorts, Snapchat Spotlight or Facebook Reels is on screen and to count swipes, and it shows a
   limit-reached screen. It does not read or transmit content. Release builds are signed with a stable key and published
   with a SHA-256 checksum. We ask that the 'App blocked' enhanced-fraud-protection block be reviewed for this app."*
   Replace the package name with the real `applicationId` from `app/build.gradle.kts`. We do not know whether the appeal is
