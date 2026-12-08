@@ -29,10 +29,12 @@ class ComposeUiTest {
         rule.onNodeWithTag("limit_more").performClick()
         rule.onNodeWithText("35").assertIsDisplayed()
         rule.onNodeWithTag("limit_next").performClick()
+        rule.onNodeWithTag("disclosure_title").assertDoesNotExist()
+        rule.onNodeWithTag("allow").performClick()
         rule.onNodeWithTag("disclosure_title").assertIsDisplayed()
-        rule.onNodeWithText("Open accessibility settings").assertDoesNotExist()
-        rule.onNodeWithTag("agree").performClick()
-        rule.onNodeWithText("Open accessibility settings").assertIsDisplayed()
+        rule.onNodeWithTag("deny").performClick()
+        rule.onNodeWithTag("disclosure_title").assertDoesNotExist()
+        rule.onNodeWithTag("allow").assertIsDisplayed()
     }
 
     private fun state(

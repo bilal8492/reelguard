@@ -18,23 +18,20 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import com.reelguard.MainActivity
 import com.reelguard.R
 import com.reelguard.data.datastore.ThemeMode
 import com.reelguard.ui.theme.ReelGuardTheme
 import com.reelguard.work.isServiceEnabled
+import java.lang.ref.WeakReference
 import java.util.Locale
 
 /**
- * Walks the user through switching the accessibility service on. It explains the three taps, then opens Android Settings and shrinks
- * itself into a small picture-in-picture window that keeps looping the steps (and reading them aloud) on top of the real Settings
- * screen. When the service turns on it brings ReelGuard back to the front by itself.
+ * Shown on top of Android's Accessibility screen: a card that loops the three taps, with a "Got it" button that shrinks it into a
+ * small picture-in-picture window so the steps stay visible while the user does them. When the service turns on it brings
+ * ReelGuard back to the front by itself. Open it with [start], only after the user accepted the disclosure.
  */
 class AccessibilityGuideActivity : ComponentActivity() {
     private var tts: TextToSpeech? = null
@@ -53,6 +50,7 @@ class AccessibilityGuideActivity : ComponentActivity() {
             handBack(delayMs = 0L)
             return
         }
+        current = WeakReference(this)
         voiceOn.value = getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_VOICE, true)
         startSpeech()
         watchService()
@@ -60,32 +58,25 @@ class AccessibilityGuideActivity : ComponentActivity() {
         val restrictedHint = GuideSteps.needsRestrictedHint(Build.VERSION.SDK_INT, installerPackage())
         setContent {
             ReelGuardTheme(ThemeMode.SYSTEM) {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    GuideScreen(
-                        state = GuideState(appsList, restrictedHint, inPip.value, voiceOn.value),
-                        onVoiceChange = ::setVoice,
-                        onOpenSettings = { beginGuiding(appsList) },
-                        onClose = { finishAndRemoveTask() },
-                        onSpeak = ::speak,
-                    )
-                }
+                GuideScreen(
+                    state = GuideState(appsList, restrictedHint, inPip.value, voiceOn.value),
+                    onVoiceChange = ::setVoice,
+                    onGotIt = { shrink(appsList) },
+                    onSpeak = ::speak,
+                )
             }
         }
     }
 
-    /** Shrinks into the floating window first, then opens Settings so the window ends up on top of it. */
-    private fun beginGuiding(appsList: AppsListLabel) {
-        val settings = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (enterPip()) {
-            handler.postDelayed({ startActivity(settings) }, SETTINGS_DELAY_MS)
-        } else {
-            // No picture-in-picture on this phone: show the steps once as a message instead.
-            val first =
-                getString(if (appsList == AppsListLabel.INSTALLED_APPS) R.string.guide_label_installed else R.string.guide_label_downloaded)
-            val message = getString(R.string.guide_no_window, first, getString(R.string.app_name), getString(R.string.guide_mock_switch))
-            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-            startActivity(settings)
-        }
+    /** Becomes the floating window; Settings underneath is then free to use. */
+    private fun shrink(appsList: AppsListLabel) {
+        if (enterPip()) return
+        // No picture-in-picture on this phone: show the steps once as a message instead.
+        val first =
+            getString(if (appsList == AppsListLabel.INSTALLED_APPS) R.string.guide_label_installed else R.string.guide_label_downloaded)
+        val message = getString(R.string.guide_no_window, first, getString(R.string.app_name), getString(R.string.guide_mock_switch))
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+        finishAndRemoveTask()
     }
 
     private fun enterPip(): Boolean {
@@ -128,7 +119,7 @@ class AccessibilityGuideActivity : ComponentActivity() {
         handedBack = true
         startActivity(
             Intent(this, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
         )
         if (delayMs == 0L) finishAndRemoveTask() else handler.postDelayed({ finishAndRemoveTask() }, delayMs)
     }
@@ -182,12 +173,23 @@ class AccessibilityGuideActivity : ComponentActivity() {
         private const val KEY_VOICE = "voice"
         private const val PIP_WIDTH = 3
         private const val PIP_HEIGHT = 4
-        private const val SETTINGS_DELAY_MS = 350L
         private const val HAND_BACK_DELAY_MS = 1_800L
+        private var current = WeakReference<AccessibilityGuideActivity>(null)
 
-        /** Opens the guide in its own task so it can float over Settings without dragging ReelGuard along. */
-        fun launch(context: Context) {
-            context.startActivity(Intent(context, AccessibilityGuideActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        /**
+         * Opens Android's Accessibility screen with the guide on top of it. Both start in one call, so the guide is allowed to
+         * appear even though Settings takes over the screen. Settings joins the calling screen's task (with its own task it can
+         * come up above the guide); the guide has its own task, so shrinking it leaves Settings where it is.
+         */
+        fun start(context: Context) {
+            val settings = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+            val guide = Intent(context, AccessibilityGuideActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivities(arrayOf(settings, guide))
+        }
+
+        /** Closes the guide if it is still around, for example when the user came back to ReelGuard by themselves. */
+        fun dismiss() {
+            current.get()?.takeUnless { it.handedBack }?.finishAndRemoveTask()
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.reelguard.ui.guide
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -15,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -34,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.reelguard.R
 import com.reelguard.ui.common.PrimaryButton
-import com.reelguard.ui.common.SecondaryButton
 import kotlinx.coroutines.delay
 
 /** What the guide shows and how the activity wants to be told about the user's choices. */
@@ -64,15 +67,14 @@ private fun listLabel(appsList: AppsListLabel): String =
     stringResource(if (appsList == AppsListLabel.INSTALLED_APPS) R.string.guide_label_installed else R.string.guide_label_downloaded)
 
 /**
- * The guide. Full size it explains the three taps before Settings opens; in the small picture-in-picture window it loops the steps
- * while the user does them in the real Settings screen. [onSpeak] gets the sentence for the step that just came up.
+ * The guide. Full size it is a card over the real Settings screen; in the small picture-in-picture window only the looping
+ * illustration and the current step remain. [onSpeak] gets the sentence for the step that just came up.
  */
 @Composable
 fun GuideScreen(
     state: GuideState,
     onVoiceChange: (Boolean) -> Unit,
-    onOpenSettings: () -> Unit,
-    onClose: () -> Unit,
+    onGotIt: () -> Unit,
     onSpeak: (String) -> Unit,
 ) {
     var step by rememberSaveable { mutableIntStateOf(0) }
@@ -83,13 +85,14 @@ fun GuideScreen(
         }
     }
     val text = stepText(step, state.appsList)
-    LaunchedEffect(step, state.inPip, state.voiceOn) {
-        if (state.inPip && state.voiceOn) onSpeak(text)
+    LaunchedEffect(step, state.voiceOn) {
+        if (state.voiceOn) onSpeak(text)
     }
     if (state.inPip) {
         PipCard(step, text, state.appsList)
     } else {
-        FullCard(step, state, onVoiceChange, onOpenSettings, onClose)
+        BackHandler(onBack = onGotIt)
+        FullCard(step, state, onVoiceChange, onGotIt)
     }
 }
 
@@ -100,16 +103,19 @@ private fun PipCard(
     appsList: AppsListLabel,
 ) {
     Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(6.dp),
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(6.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+        StepIllustration(step, listLabel(appsList), compact = true, modifier = Modifier.fillMaxWidth().weight(1f))
         Text(
-            stringResource(R.string.guide_step_counter, step + 1, GuideSteps.COUNT),
-            fontSize = 10.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            text,
+            fontSize = 11.sp,
+            lineHeight = 13.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            color = MaterialTheme.colorScheme.onSurface,
         )
-        StepIllustration(step, listLabel(appsList), compact = true, modifier = Modifier.fillMaxWidth())
-        Text(text, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -118,46 +124,45 @@ private fun FullCard(
     step: Int,
     state: GuideState,
     onVoiceChange: (Boolean) -> Unit,
-    onOpenSettings: () -> Unit,
-    onClose: () -> Unit,
+    onGotIt: () -> Unit,
 ) {
-    Column(
+    Box(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(Color.Black.copy(alpha = 0.6f))
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .padding(16.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            Text(stringResource(R.string.guide_title), style = MaterialTheme.typography.headlineMedium)
-            Text(
-                stringResource(R.string.guide_subtitle),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            StepIllustration(step, listLabel(state.appsList), compact = false, modifier = Modifier.fillMaxWidth())
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                repeat(GuideSteps.COUNT) { i -> StepLine(i, active = i == step, text = stepText(i, state.appsList)) }
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(
+                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    StepIllustration(step, listLabel(state.appsList), compact = false, modifier = Modifier.fillMaxWidth().height(260.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        repeat(GuideSteps.COUNT) { i -> StepLine(i, active = i == step, text = stepText(i, state.appsList)) }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.guide_voice),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Switch(checked = state.voiceOn, onCheckedChange = onVoiceChange, modifier = Modifier.testTag("guide_voice"))
+                    }
+                    if (state.showRestrictedHint) {
+                        Text(
+                            stringResource(R.string.ob_restricted_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                PrimaryButton(stringResource(R.string.guide_got_it), onGotIt, Modifier.testTag("guide_got_it"))
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.guide_voice), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Switch(checked = state.voiceOn, onCheckedChange = onVoiceChange, modifier = Modifier.testTag("guide_voice"))
-            }
-            if (state.showRestrictedHint) {
-                Text(
-                    stringResource(R.string.ob_restricted_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            PrimaryButton(stringResource(R.string.guide_open), onOpenSettings, Modifier.testTag("guide_open"))
-            SecondaryButton(stringResource(R.string.guide_not_now), onClose)
         }
     }
 }

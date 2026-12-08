@@ -8,7 +8,7 @@ object GuideSteps {
     const val COUNT = 3
 
     /** How long each step stays highlighted before the next one, in milliseconds. */
-    const val STEP_MS = 5_000L
+    const val STEP_MS = 4_000L
 
     /** Stores that count as a trusted source: apps from them are not subject to Android's "restricted settings". */
     private val TRUSTED_INSTALLERS = setOf("com.android.vending", "com.sec.android.app.samsungapps")
