@@ -136,6 +136,7 @@ fun SettingsScreen(
     val settings = s ?: return
     var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
     var taps by remember { mutableIntStateOf(0) }
+    var showPaymentsHelp by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
     /** Runs [action] after the configured friction. Used for every change that weakens the limit. */
@@ -149,6 +150,8 @@ fun SettingsScreen(
             action()
         }, onDismiss = { pending = null })
     }
+
+    if (showPaymentsHelp) PaymentsHelpDialog(onDismiss = { showPaymentsHelp = false })
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 112.dp).fillMaxWidth()) {
         ScreenTitle(stringResource(R.string.nav_settings))
@@ -292,6 +295,7 @@ fun SettingsScreen(
         SectionHeader(stringResource(R.string.set_about))
         Group {
             ActionRow(stringResource(R.string.set_open_health), null, onClick = onOpenHealth)
+            ActionRow(stringResource(R.string.pay_help_row), stringResource(R.string.pay_help_row_hint)) { showPaymentsHelp = true }
             ActionRow(stringResource(R.string.set_version, BuildConfig.VERSION_NAME), null, chevron = false) {
                 taps++
                 if (taps >= 7) {

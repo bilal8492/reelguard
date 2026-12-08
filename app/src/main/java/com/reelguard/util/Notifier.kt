@@ -70,11 +70,14 @@ class Notifier
         @Suppress("MissingPermission")
         fun postServiceStopped() {
             if (!canNotify()) return
+            val text = context.getString(R.string.notif_stopped_text)
             val n =
                 NotificationCompat.Builder(context, CH_HEALTH)
                     .setSmallIcon(R.drawable.ic_stat)
                     .setContentTitle(context.getString(R.string.notif_stopped_title))
-                    .setContentText(context.getString(R.string.notif_stopped_text))
+                    .setContentText(text)
+                    // The text is longer than one line: it also covers the case of switching ReelGuard off to pay with Google Pay.
+                    .setStyle(NotificationCompat.BigTextStyle().bigText(text))
                     .setContentIntent(open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), 1))
                     .setAutoCancel(true)
                     .build()

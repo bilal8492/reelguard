@@ -141,6 +141,7 @@ fun OnboardingContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                     )
+                    PaymentsNote()
                 }
                 else -> Copy(stringResource(R.string.ob_done_title), stringResource(R.string.ob_done_body, limit))
             }
@@ -265,6 +266,21 @@ private fun Point(
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         StatusGlyph(if (does) LimitStatus.OK else LimitStatus.REACHED)
         Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+    }
+}
+
+/** Google Pay and some banking apps refuse payments while any downloaded app's accessibility service is on; say so before it happens. */
+@Composable
+private fun PaymentsNote() {
+    AppCard(Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.ob_payments_title), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.ob_payments_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

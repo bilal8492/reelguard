@@ -3,14 +3,14 @@
     <string name="app_name">ReelGuard</string>
 
     <!-- Accessibility service -->
-    <string name="service_description">ReelGuard detects whether Instagram Reels or YouTube Shorts is on screen and counts swipes so it can enforce your daily limit. It does not read, store or send any content.</string>
+    <string name="service_description">Keep this on so ReelGuard can count your Reels and Shorts. It only notices when Instagram Reels or YouTube Shorts is on screen and when you swipe to the next one, so it can count them and block them at your daily limit. It does not read what is inside other apps, such as banking apps, passwords or messages, and what you watch never leaves your phone. If Google Pay says “Payments blocked”, switch this off and restart your phone.</string>
 
     <!-- Notifications -->
     <string name="channel_health">Service health</string>
     <string name="channel_warn">Limit warnings</string>
     <string name="channel_warn_desc">Loud alert with sound and vibration when you are close to your daily limit</string>
     <string name="notif_stopped_title">ReelGuard stopped working</string>
-    <string name="notif_stopped_text">The accessibility service was turned off. Tap to turn it back on.</string>
+    <string name="notif_stopped_text">The accessibility service is off, so nothing is being counted. If you switched it off to pay with Google Pay, tap here to turn it back on when you are done.</string>
     <string name="notif_warn_title">Slow down: almost at your daily limit</string>
     <string name="notif_warn_text">%1$d of %2$d Reels/Shorts watched today. Only %3$d left before ReelGuard blocks them.</string>
 
@@ -147,6 +147,14 @@
     <string name="set_open_health">Check that ReelGuard is working</string>
     <string name="set_version">Version %1$s</string>
 
+    <!-- Google Pay and banking apps refuse payments while a downloaded app has an accessibility service on -->
+    <string name="pay_help_row">Google Pay says “Payments blocked”?</string>
+    <string name="pay_help_row_hint">Why it happens and what to do</string>
+    <string name="pay_help_why">Google Pay and some banking apps can refuse payments while a downloaded app has an accessibility service on. This is their protection against phone scams, and apps that use accessibility can set it off, not only ReelGuard. ReelGuard only checks whether Reels or Shorts is on screen.</string>
+    <string name="pay_help_steps">To pay: open Accessibility settings and switch ReelGuard off before you start the payment. If Google Pay already shows “Payments blocked”, switching it off is not enough: restart your phone as well.</string>
+    <string name="pay_help_resume">Switch ReelGuard back on when you are done. While it is off it cannot count or block Reels and Shorts.</string>
+    <string name="pay_help_close">Close</string>
+
     <!-- Onboarding -->
     <string name="ob_next">Continue</string>
     <string name="ob_skip">Skip for now</string>
@@ -168,6 +176,8 @@
     <string name="ob_not_enabled">Service is not on yet</string>
     <string name="ob_open_settings">Open accessibility settings</string>
     <string name="ob_restricted_hint">If the switch is greyed out on Android 13+: open the ReelGuard entry in system App info, tap the menu, and choose Allow restricted settings.</string>
+    <string name="ob_payments_title">Paying with Google Pay?</string>
+    <string name="ob_payments_body">Google Pay and some banking apps can refuse payments while a downloaded app has an accessibility service on. Switch ReelGuard off in Accessibility settings before you pay, and back on afterwards. If Google Pay already shows “Payments blocked”, switch ReelGuard off and restart your phone. You can find these steps again in ReelGuard under Settings &gt; Help.</string>
     <string name="ob_done_title">All set</string>
     <string name="ob_done_body">Your daily limit is %1$d Reels and Shorts combined. You can change it in Settings.</string>
     <string name="ob_finish">Start</string>
