@@ -23,10 +23,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -44,12 +47,15 @@ import com.reelguard.ui.common.NavItem
 import com.reelguard.ui.common.NavKind
 import com.reelguard.ui.dashboard.DashboardScreen
 import com.reelguard.ui.debug.DebugScreen
+import com.reelguard.ui.guide.AccessibilityGuideActivity
 import com.reelguard.ui.health.HealthScreen
 import com.reelguard.ui.history.HistoryScreen
 import com.reelguard.ui.onboarding.OnboardingScreen
+import com.reelguard.ui.permission.MissingPermissionScreen
 import com.reelguard.ui.pro.ProScreen
 import com.reelguard.ui.settings.SettingsScreen
 import com.reelguard.ui.theme.ReelGuardTheme
+import com.reelguard.work.isServiceEnabled
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -85,6 +91,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         billing.refresh()
+        // The user is back in the app, so the floating setup guide has nothing left to point at.
+        AccessibilityGuideActivity.dismiss()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -137,6 +145,16 @@ fun AppNav(
         )
     val selected = items.firstOrNull { item -> current?.hierarchy?.any { it.route == item.route } == true }?.route
     var offerPro by rememberSaveable { mutableStateOf(openPro) }
+    val context = LocalContext.current
+    // Opening a set-up app with the service off goes to the permission screen; it also appears if the service stopped meanwhile.
+    var serviceWasOn by rememberSaveable { mutableStateOf(isServiceEnabled(context)) }
+    var askPermission by rememberSaveable { mutableStateOf(!startOnboarding && !serviceWasOn) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        val on = isServiceEnabled(context)
+        if (on) askPermission = false
+        if (!on && serviceWasOn && !startOnboarding) askPermission = true
+        serviceWasOn = on
+    }
     Box(Modifier.fillMaxSize()) {
         NavHost(
             nav,
@@ -152,7 +170,11 @@ fun AppNav(
                 )
             }
             composable(Routes.TODAY) {
-                DashboardScreen(onOpenHealth = { nav.navigate(Routes.HEALTH) }, onOpenPro = { nav.navigate(Routes.PRO) })
+                DashboardScreen(
+                    onOpenHealth = { nav.navigate(Routes.HEALTH) },
+                    onOpenPro = { nav.navigate(Routes.PRO) },
+                    onFixService = { askPermission = true },
+                )
             }
             composable(Routes.HISTORY) { HistoryScreen() }
             composable(Routes.SETTINGS) {
@@ -188,5 +210,6 @@ fun AppNav(
                 modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 12.dp),
             )
         }
+        if (askPermission) MissingPermissionScreen(onClose = { askPermission = false })
     }
 }

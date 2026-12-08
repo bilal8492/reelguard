@@ -148,9 +148,9 @@ set is optional.
 - **Privacy policy URL**: `https://bilalansari.in/reelguard/privacy.html` (merge the PR that adds it and wait for the Pages
   deploy; open the URL in a private window to check it loads without a login).
 
-## 6. In-app prominent disclosure (shown before the permission request, with an explicit "I understand" button)
+## 6. In-app prominent disclosure (a sheet shown before Android Settings opens, with an explicit "Accept" button)
 
-> **What ReelGuard accesses**
+> **Allow Accessibility permission to count short videos**
 > ReelGuard uses Android's Accessibility Service only to detect whether Reels or Shorts is on screen and to count swipes.
 > It does not read, collect or store content such as videos, captions, usernames or messages. What you watch, your
 > counts and your settings never leave this device, and there is no account.
@@ -158,7 +158,8 @@ set is optional.
 > To see how many people use ReelGuard, it shares anonymous usage numbers such as app opens and your country. You can
 > switch this off any time in Settings.
 
-This is the text of `ob_disclosure_body` in `strings.xml`; the screen has "I understand, continue" and "No thanks".
+The body is `ob_disclosure_body` in `strings.xml`. The sheet appears each time the user taps "Allow" (setup, the missing-permission
+screen and the health check) and has "Deny" and "Accept".
 
 ## 7. Accessibility API declaration (Play Console form)
 
@@ -194,7 +195,7 @@ credentials, or any purpose other than the one described.
 
 ### Demo video (the form asks for a link; upload to YouTube as *unlisted*, about 30 to 60 seconds, screen recording with voice or captions)
 
-1. Open ReelGuard for the first time: show the **prominent disclosure** screen and tap "I understand, continue".
+1. Open ReelGuard for the first time, tap "Allow": show the **prominent disclosure** sheet and tap "Accept".
 2. Show Android Settings > Accessibility > ReelGuard being switched on, and the system permission dialog.
 3. Open YouTube Shorts and swipe a few items: show the count going up in ReelGuard (or the widget).
 4. Set a very low limit (for example 3), swipe past it: show the **"Daily limit reached"** screen and the Home button.

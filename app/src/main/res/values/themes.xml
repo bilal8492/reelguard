@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.ReelGuard" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- The setup guide is a card over the real Settings screen, so its window must let Settings show through. -->
+    <style name="Theme.ReelGuard.Guide" parent="android:Theme.Translucent.NoTitleBar" />
 </resources>

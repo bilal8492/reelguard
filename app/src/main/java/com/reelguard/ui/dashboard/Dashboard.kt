@@ -116,6 +116,7 @@ class DashboardViewModel
 fun DashboardScreen(
     onOpenHealth: () -> Unit,
     onOpenPro: () -> Unit,
+    onFixService: () -> Unit,
     vm: DashboardViewModel = hiltViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -125,6 +126,7 @@ fun DashboardScreen(
             it,
             onOpenHealth,
             onDismissWidgetPrompt = vm::dismissWidgetPrompt,
+            onFixService = onFixService,
             onOpenPro = onOpenPro,
             onTurnOnBlocking = vm::turnOnBlocking,
         )
@@ -138,6 +140,7 @@ fun DashboardContent(
     onDismissWidgetPrompt: () -> Unit = {},
     onOpenPro: () -> Unit = {},
     onTurnOnBlocking: () -> Unit = {},
+    onFixService: () -> Unit = onOpenHealth,
 ) {
     val context = LocalContext.current
     val ls = state.limit
@@ -157,7 +160,7 @@ fun DashboardContent(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         ScreenTitle(stringResource(R.string.nav_today), date)
-        if (!state.serviceEnabled) Banner(stringResource(R.string.banner_service_off), onOpenHealth)
+        if (!state.serviceEnabled) Banner(stringResource(R.string.banner_service_off), onFixService)
         state.outdatedApps.forEach { Banner(stringResource(R.string.banner_outdated, Apps.label(it)), onOpenHealth) }
         // "Limit reached" alone reads as "you are blocked", so say when nothing is going to stop the videos.
         if (ls.status == LimitStatus.REACHED && !state.settings.blockingActive) {
