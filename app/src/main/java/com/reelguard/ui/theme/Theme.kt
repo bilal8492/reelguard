@@ -16,28 +16,42 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.reelguard.data.datastore.Apps
 import com.reelguard.data.datastore.ThemeMode
 import com.reelguard.domain.LimitStatus
 
 /**
- * Palette follows the dataviz method: one brand hue (blue), a fixed categorical pair for the two apps
- * (blue = Shorts, orange = Reels; validated for colour-blind separation in light and dark), and reserved status colours
+ * Palette follows the dataviz method: one brand hue (blue), a fixed categorical colour per app
+ * (blue = Shorts, orange = Reels, purple = Spotlight, teal = Facebook; defined in [Apps]), and reserved status colours
  * that always ship with an icon and a label.
  */
 @Immutable
 class ExtraColors(
     val seriesShorts: Color,
     val seriesReels: Color,
+    val seriesSpotlight: Color,
+    val seriesFacebook: Color,
     val good: Color,
     val warning: Color,
     val critical: Color,
     val hairline: Color,
-)
+) {
+    /** The fixed series colour of a monitored app. */
+    fun app(pkg: String): Color =
+        when (pkg) {
+            Apps.YOUTUBE -> seriesShorts
+            Apps.SNAPCHAT -> seriesSpotlight
+            Apps.FACEBOOK -> seriesFacebook
+            else -> seriesReels
+        }
+}
 
 private val LightExtra =
     ExtraColors(
-        seriesShorts = Color(0xFF2A78D6),
-        seriesReels = Color(0xFFEB6834),
+        seriesShorts = Color(Apps.color(Apps.YOUTUBE, false)),
+        seriesReels = Color(Apps.color(Apps.INSTAGRAM, false)),
+        seriesSpotlight = Color(Apps.color(Apps.SNAPCHAT, false)),
+        seriesFacebook = Color(Apps.color(Apps.FACEBOOK, false)),
         good = Color(0xFF0CA30C),
         warning = Color(0xFFC98500),
         critical = Color(0xFFD03B3B),
@@ -46,8 +60,10 @@ private val LightExtra =
 
 private val DarkExtra =
     ExtraColors(
-        seriesShorts = Color(0xFF3987E5),
-        seriesReels = Color(0xFFD95926),
+        seriesShorts = Color(Apps.color(Apps.YOUTUBE, true)),
+        seriesReels = Color(Apps.color(Apps.INSTAGRAM, true)),
+        seriesSpotlight = Color(Apps.color(Apps.SNAPCHAT, true)),
+        seriesFacebook = Color(Apps.color(Apps.FACEBOOK, true)),
         good = Color(0xFF0CA30C),
         warning = Color(0xFFFAB219),
         critical = Color(0xFFE66767),

@@ -239,22 +239,22 @@ private fun DrawScope.roundedTop(
 }
 
 /**
- * Stacked daily bars (Shorts below, Reels above) with a 2dp gap between segments, rounded data-ends anchored to the baseline,
- * a dashed limit line, and tap-to-select. Series colours are fixed per app.
+ * Stacked daily bars, one segment per app in [apps] order (first at the bottom), with a 2dp gap between segments, rounded
+ * data-ends anchored to the baseline, a dashed limit line, and tap-to-select. Series colours are fixed per app.
+ * Counts that belong to no listed app are added to the top segment so the bar always shows the day's total.
  */
 @Composable
 fun StackedBarChart(
     days: List<DayTotal>,
-    shortsKey: String,
-    reelsKey: String,
+    apps: List<String>,
     limit: Int,
     selected: Int?,
     onSelect: (Int) -> Unit,
     description: String,
     modifier: Modifier = Modifier,
 ) {
-    val shortsColor = MaterialTheme.colorScheme.extra.seriesShorts
-    val reelsColor = MaterialTheme.colorScheme.extra.seriesReels
+    val extra = MaterialTheme.colorScheme.extra
+    val colors = apps.map { extra.app(it) }
     val grid = MaterialTheme.colorScheme.outlineVariant
     val limitColor = MaterialTheme.colorScheme.onSurfaceVariant
     val highlight = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -276,16 +276,17 @@ fun StackedBarChart(
         }
         days.forEachIndexed { i, d ->
             val x = i * slot + (slot - barW) / 2
-            val s = d.perApp[shortsKey] ?: 0
-            val r = d.perApp[reelsKey] ?: 0
-            val other = (d.total - s - r).coerceAtLeast(0)
-            val hS = if (s > 0) maxOf(base * s / maxV, 3.dp.toPx()) else 0f
-            val hR = if (r + other > 0) maxOf(base * (r + other) / maxV, 3.dp.toPx()) else 0f
+            val counts = apps.map { d.perApp[it] ?: 0 }.toMutableList()
+            val other = (d.total - counts.sum()).coerceAtLeast(0)
+            if (counts.isNotEmpty()) counts[counts.lastIndex] += other
+            val shown = counts.indices.filter { counts[it] > 0 }
             val rr = 5.dp.toPx()
-            if (hS > 0f) roundedTop(shortsColor, x, base - hS, barW, hS, rr, hR == 0f)
-            if (hR > 0f) {
-                val y = base - hS - hR - if (hS > 0f) gap else 0f
-                roundedTop(reelsColor, x, y, barW, hR, rr, true)
+            var y = base
+            shown.forEachIndexed { n, idx ->
+                val h = maxOf(base * counts[idx] / maxV, 3.dp.toPx())
+                y -= h
+                roundedTop(colors[idx], x, y, barW, h, rr, n == shown.lastIndex)
+                y -= gap
             }
         }
         val ly = base * (1 - limit / maxV)

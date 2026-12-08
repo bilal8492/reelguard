@@ -15,7 +15,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -41,6 +40,7 @@ import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
@@ -85,7 +85,8 @@ interface WidgetEntryPoint {
 }
 
 class ReelGuardWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Responsive(setOf(SMALL, TALL, MEDIUM))
+    // The real size, not a few presets: what fits depends on how much room the launcher actually gives.
+    override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(
         context: Context,
@@ -104,12 +105,6 @@ class ReelGuardWidget : GlanceAppWidget() {
             val c by remember { counts.todayCounts() }.collectAsState(initialCounts)
             WidgetContent(EvaluateLimit.evaluate(c, s), s, DayKey.nextReset(System.currentTimeMillis(), s.resetMinutes))
         }
-    }
-
-    companion object {
-        val SMALL = DpSize(110.dp, 110.dp)
-        val TALL = DpSize(110.dp, 200.dp)
-        val MEDIUM = DpSize(250.dp, 110.dp)
     }
 }
 
@@ -159,11 +154,7 @@ private fun statusColor(
 private fun appColor(
     pkg: String,
     night: Boolean,
-): Int =
-    when (pkg) {
-        Apps.YOUTUBE -> if (night) 0xFF3987E5 else 0xFF2A78D6
-        else -> if (night) 0xFFD95926 else 0xFFEB6834
-    }.toInt()
+): Int = Apps.color(pkg, night).toInt()
 
 @Composable
 private fun WidgetContent(
@@ -173,8 +164,8 @@ private fun WidgetContent(
 ) {
     val context = LocalContext.current
     val size = LocalSize.current
-    val medium = size.width >= ReelGuardWidget.MEDIUM.width
-    val tall = !medium && size.height >= ReelGuardWidget.TALL.height
+    val medium = size.width.value >= WidgetLayout.MEDIUM_WIDTH
+    val tall = !medium && size.height.value >= WidgetLayout.TALL_HEIGHT
     val night = isNight(context)
     val progress = if (state.limit > 0) state.total.toFloat() / state.limit else 0f
     val track = if (night) 0xFF3A3A37.toInt() else 0xFFE1E0D9.toInt()
@@ -191,19 +182,24 @@ private fun WidgetContent(
     val resets = context.getString(R.string.widget_resets, resetTime)
     val glow = RingBitmap.glow(300, statusColor(state.status, night), if (night) 0x4D else 0x38)
     val pkgs = Apps.all.filter { it in settings.monitoredApps }
+    val fontScale = context.resources.configuration.fontScale
+    // Two columns when the apps do not fit as one list next to the ring.
+    val columns = medium && pkgs.size > 2 && size.height.value < WidgetLayout.listHeight(pkgs.size, fontScale)
+    val showBars = !columns && size.width.value >= WidgetLayout.BARS_WIDTH
+    val showNames = !columns || size.width.value >= WidgetLayout.NAMED_COLUMNS_WIDTH
+    val ringDp = WidgetLayout.tallRing(size.height.value, pkgs.size, fontScale)
 
     @Composable
-    fun Rows(barWidthDp: Int) {
-        pkgs.forEach { pkg ->
-            val cap = settings.perAppLimits[pkg] ?: state.limit
+    fun Rows(list: List<String> = pkgs) {
+        list.forEach { pkg ->
             val count = state.counts[pkg] ?: 0
-            val share = if (cap > 0) count.toFloat() / cap else 0f
+            val share = if (state.limit > 0) count.toFloat() / state.limit else 0f
             AppRow(
-                Apps.shortLabel(pkg),
+                if (showNames) Apps.shortLabel(pkg) else null,
                 count,
-                RingBitmap.bar(share, barWidthDp * 3, 24, appColor(pkg, night), track),
+                if (showBars) RingBitmap.bar(share, 192, 24, appColor(pkg, night), track) else null,
                 appColor(pkg, night),
-                barWidthDp,
+                fill = !columns,
             )
         }
     }
@@ -217,24 +213,32 @@ private fun WidgetContent(
         Box(modifier = GlanceModifier.fillMaxSize().padding(12.dp), contentAlignment = Alignment.Center) {
             if (medium) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    RingWithCount(ring, ringDesc, state, 92)
-                    Column(modifier = GlanceModifier.padding(start = 16.dp)) {
-                        StatusPill(status, state.status, 13)
-                        Spacer(GlanceModifier.height(8.dp))
-                        Rows(96)
-                        Spacer(GlanceModifier.height(6.dp))
-                        Text(resets, style = TextStyle(color = InkSoft, fontSize = 11.sp))
+                    RingWithCount(ring, ringDesc, state, 84)
+                    Column(modifier = GlanceModifier.defaultWeight().padding(start = 12.dp)) {
+                        StatusPill(status, state.status, 12)
+                        Spacer(GlanceModifier.height(4.dp))
+                        if (columns) {
+                            Row {
+                                Column { Rows(pkgs.take(2)) }
+                                Spacer(GlanceModifier.width(10.dp))
+                                Column { Rows(pkgs.drop(2)) }
+                            }
+                        } else {
+                            Rows()
+                        }
+                        Spacer(GlanceModifier.height(2.dp))
+                        Text(resets, style = TextStyle(color = InkSoft, fontSize = 11.sp), maxLines = 1)
                     }
                 }
             } else if (tall) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    RingWithCount(ring, ringDesc, state, 104)
-                    Spacer(GlanceModifier.height(8.dp))
-                    StatusPill(status, state.status, 12)
-                    Spacer(GlanceModifier.height(10.dp))
-                    Rows(52)
+                    RingWithCount(ring, ringDesc, state, ringDp)
                     Spacer(GlanceModifier.height(6.dp))
-                    Text(resets, style = TextStyle(color = InkSoft, fontSize = 11.sp))
+                    StatusPill(status, state.status, 12)
+                    Spacer(GlanceModifier.height(6.dp))
+                    Rows()
+                    Spacer(GlanceModifier.height(4.dp))
+                    Text(resets, style = TextStyle(color = InkSoft, fontSize = 11.sp), maxLines = 1)
                 }
             } else {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -264,28 +268,37 @@ private fun StatusPill(
 
 @Composable
 private fun AppRow(
-    label: String,
+    label: String?,
     count: Int,
-    bar: Bitmap,
+    bar: Bitmap?,
     dotColor: Int,
-    barWidthDp: Int,
+    fill: Boolean,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = GlanceModifier.padding(vertical = 3.dp)) {
+    val row = GlanceModifier.padding(vertical = 2.dp)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = if (fill) row.fillMaxWidth() else row) {
         Box(
             modifier =
                 GlanceModifier.size(8.dp).cornerRadius(4.dp)
                     .background(ColorProvider(day = Color(dotColor), night = Color(dotColor))),
         ) {}
-        Text(
-            label,
-            modifier = GlanceModifier.width(46.dp).padding(start = 6.dp),
-            style = TextStyle(color = InkSoft, fontSize = 12.sp, fontWeight = FontWeight.Medium),
-        )
-        Image(ImageProvider(bar), null, modifier = GlanceModifier.size(width = barWidthDp.dp, height = 8.dp))
+        if (label != null) {
+            val width = if (bar != null) GlanceModifier.width(62.dp) else GlanceModifier
+            Text(
+                label,
+                modifier = (if (fill && bar == null) GlanceModifier.defaultWeight() else width).padding(start = 6.dp),
+                style = TextStyle(color = InkSoft, fontSize = 12.sp, fontWeight = FontWeight.Medium),
+                maxLines = 1,
+            )
+        }
+        // The bar takes whatever is left, so the count always keeps the room it needs.
+        if (bar != null) {
+            Image(ImageProvider(bar), null, modifier = GlanceModifier.defaultWeight().height(8.dp), contentScale = ContentScale.FillBounds)
+        }
         Text(
             "$count",
-            modifier = GlanceModifier.padding(start = 8.dp),
+            modifier = GlanceModifier.padding(start = 6.dp),
             style = TextStyle(color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold),
+            maxLines = 1,
         )
     }
 }

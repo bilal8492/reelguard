@@ -14,6 +14,7 @@ import com.reelguard.ui.dashboard.DashboardContent
 import com.reelguard.ui.dashboard.DashboardState
 import com.reelguard.ui.onboarding.OnboardingContent
 import com.reelguard.ui.settings.PaymentsHelpDialog
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,10 +31,12 @@ class ComposeUiTest {
         rule.onNodeWithTag("limit_more").performClick()
         rule.onNodeWithText("35").assertIsDisplayed()
         rule.onNodeWithTag("limit_next").performClick()
+        rule.onNodeWithTag("disclosure_title").assertDoesNotExist()
+        rule.onNodeWithTag("allow").performClick()
         rule.onNodeWithTag("disclosure_title").assertIsDisplayed()
-        rule.onNodeWithText("Open accessibility settings").assertDoesNotExist()
-        rule.onNodeWithTag("agree").performClick()
-        rule.onNodeWithText("Open accessibility settings").assertIsDisplayed()
+        rule.onNodeWithTag("deny").performClick()
+        rule.onNodeWithTag("disclosure_title").assertDoesNotExist()
+        rule.onNodeWithTag("allow").assertIsDisplayed()
         // Heads-up that Google Pay can refuse payments while the service is on, shown before the user switches it on.
         rule.onNodeWithText("Paying with Google Pay?").assertExists()
     }
@@ -68,5 +71,16 @@ class ComposeUiTest {
     fun dashboardShowsLimitReached() {
         rule.setContent { MaterialTheme { DashboardContent(state(Apps.YOUTUBE to 50), onOpenHealth = {}) } }
         rule.onNodeWithText("Limit reached").assertIsDisplayed()
+    }
+
+    @Test
+    fun dashboardSaysWhenBlockingNeedsPro() {
+        var openedPro = false
+        rule.setContent {
+            MaterialTheme { DashboardContent(state(Apps.YOUTUBE to 50), onOpenHealth = {}, onOpenPro = { openedPro = true }) }
+        }
+        rule.onNodeWithTag("blocking_off").assertIsDisplayed()
+        rule.onNodeWithText("Get Pro").performClick()
+        assertTrue(openedPro)
     }
 }

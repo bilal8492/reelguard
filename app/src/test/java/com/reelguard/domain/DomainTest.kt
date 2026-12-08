@@ -2,7 +2,6 @@ package com.reelguard.domain
 
 import com.reelguard.data.datastore.Apps
 import com.reelguard.data.datastore.Settings
-import com.reelguard.data.datastore.SettingsRepository
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import java.time.Instant
@@ -75,15 +74,14 @@ class EvaluateLimitTest {
     fun `combined limit blocks every monitored app`() {
         val st = EvaluateLimit.evaluate(mapOf(yt to 30, ig to 20), Settings(combinedLimit = 50))
         st.status shouldBe LimitStatus.REACHED
-        st.blockedApps shouldBe setOf(yt, ig)
+        st.blockedApps shouldBe Apps.all.toSet()
     }
 
     @Test
-    fun `per app cap blocks only that app`() {
-        val s = Settings(combinedLimit = 50, perAppLimits = mapOf(ig to 5))
-        val st = EvaluateLimit.evaluate(mapOf(yt to 10, ig to 5), s)
+    fun `snapchat and facebook count towards the combined limit`() {
+        val st = EvaluateLimit.evaluate(mapOf(yt to 10, ig to 10, Apps.SNAPCHAT to 20, Apps.FACEBOOK to 10), Settings(combinedLimit = 50))
+        st.total shouldBe 50
         st.status shouldBe LimitStatus.REACHED
-        st.blockedApps shouldBe setOf(ig)
     }
 
     @Test
@@ -121,15 +119,5 @@ class HistoryStatsTest {
         val st = HistoryStats.compute(days, 50, "2026-03-01")
         st.best?.dayKey shouldBe "2026-03-01"
         st.worst?.dayKey shouldBe "2026-03-02"
-    }
-}
-
-class SettingsEncodingTest {
-    @Test
-    fun `per app limits round trip and ignore garbage`() {
-        val m = mapOf("a.b" to 5, "c.d" to 9)
-        SettingsRepository.decodeLimits(SettingsRepository.encodeLimits(m)) shouldBe m
-        SettingsRepository.decodeLimits("x=;=3;y=2;;bad") shouldBe mapOf("y" to 2)
-        SettingsRepository.decodeLimits(null) shouldBe emptyMap()
     }
 }

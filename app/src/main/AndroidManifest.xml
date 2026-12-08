@@ -14,6 +14,12 @@
     <queries>
         <package android:name="com.google.android.youtube" />
         <package android:name="com.instagram.android" />
+        <package android:name="com.snapchat.android" />
+        <package android:name="com.facebook.katana" />
+        <!-- Lets the setup guide find the phone's text-to-speech engine to read the steps aloud (Android 11+). -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
     </queries>
 
     <application
@@ -39,6 +45,18 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- The setup guide: its own task so it can shrink into a picture-in-picture window over Android Settings. -->
+        <activity
+            android:name=".ui.guide.AccessibilityGuideActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:theme="@style/Theme.ReelGuard.Guide"
+            android:resizeableActivity="true"
+            android:supportsPictureInPicture="true"
+            android:taskAffinity=""
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density" />
 
         <service
             android:name=".detection.ReelGuardService"

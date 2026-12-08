@@ -53,6 +53,7 @@ class SurfaceDetector {
         val actionHits = HashSet<String>()
         val signatureHashes = ArrayList<Long>(4)
         val fallbackHashes = ArrayList<Long>(6)
+        val descHashes = ArrayList<Long>(2)
         var pagerFound = false
         var itemIndex = -1
         var durationHash: Long? = null
@@ -62,6 +63,7 @@ class SurfaceDetector {
         val actions = entry.actionDescriptions.map { it.lowercase() }
         val tabs = entry.tabLabels.map { it.lowercase() }
         val titles = entry.titleKeywords.map { it.lowercase() }
+        val sigDescs = entry.signatureDescKeywords.map { it.lowercase() }
     }
 
     fun scan(
@@ -83,6 +85,7 @@ class SurfaceDetector {
         val (sig, source) =
             when {
                 ctx.signatureHashes.isNotEmpty() -> ctx.signatureHashes.reduce(Hashing::combine) to "ids"
+                ctx.descHashes.isNotEmpty() -> (ctx.descHashes + ctx.fallbackHashes.take(2)).reduce(Hashing::combine) to "desc"
                 ctx.itemIndex >= 0 -> Hashing.hash("item#${ctx.itemIndex}") to "index"
                 ctx.durationHash != null -> ctx.durationHash to "duration"
                 ctx.fallbackHashes.isNotEmpty() -> ctx.fallbackHashes.reduce(Hashing::combine) to "text"
@@ -117,9 +120,10 @@ class SurfaceDetector {
         val cls = node.className?.toString().orEmpty()
 
         val isPager = checkPager(node, cls, ctx)
-        collectItemIdentity(node, cls, label, inPager || isPager, ctx)
+        val within = inPager || isPager || (idName != null && idName in ctx.entry.itemContainerIds)
+        collectItemIdentity(node, cls, label, within, ctx)
         if (idName != null) collectIds(idName, label, ctx)
-        if (lower != null && lower.isNotBlank()) collectLabel(node, lower, cls, inPager || isPager, ctx)
+        if (lower != null && lower.isNotBlank()) collectLabel(node, lower, cls, within, ctx)
 
         if (depth >= MAX_DEPTH) return
         val count = node.childCount
@@ -127,7 +131,7 @@ class SurfaceDetector {
             if (ctx.nodes >= MAX_NODES) return
             val child = node.getChild(i) ?: continue
             try {
-                if (child.isVisibleToUser) visit(child, depth + 1, ctx, inPager || isPager)
+                if (child.isVisibleToUser) visit(child, depth + 1, ctx, within)
             } finally {
                 child.recycleCompat()
             }
@@ -197,15 +201,27 @@ class SurfaceDetector {
         val selectedTab = node.isSelected && ctx.tabs.any { lower.contains(it) }
         if (selectedTab) ctx.tabSelected = true
         if (!ctx.signalC) ctx.signalC = selectedTab || ctx.titles.any { lower.trim() == it }
-        val looksLikeCaption = cls.endsWith("TextView") && lower.length >= 3 && lower.any { it.isLetter() }
-        val wantsMore = inPager && !actionHit
-        if (wantsMore && looksLikeCaption && ctx.fallbackHashes.size < 6) {
-            ctx.fallbackHashes += Hashing.hash(lower)
-        }
+        if (inPager) collectItemText(lower, cls, actionHit || selectedTab, ctx)
+    }
+
+    /** Text-based identity of the current item: description keywords first, then caption-like labels. */
+    private fun collectItemText(
+        lower: String,
+        cls: String,
+        excluded: Boolean,
+        ctx: Ctx,
+    ) {
+        if (ctx.descHashes.size < 2 && ctx.sigDescs.any { lower.contains(it) }) ctx.descHashes += Hashing.hash(lower)
+        val minLength = ctx.entry.descSignatureMinLength
+        val textual = cls.endsWith("TextView") || (minLength > 0 && lower.length >= minLength)
+        // Counters ("72K", "8.1K") change while an item is on screen, so they never identify it.
+        val caption = textual && lower.length >= 3 && lower.any { it.isLetter() } && !COUNT.matches(lower.trim())
+        if (!excluded && caption && ctx.fallbackHashes.size < 6) ctx.fallbackHashes += Hashing.hash(lower)
     }
 
     companion object {
         const val MAX_NODES = 500
         const val MAX_DEPTH = 40
+        private val COUNT = Regex("""[\d.,]+\s?[kmb]?""")
     }
 }

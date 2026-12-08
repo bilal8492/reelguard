@@ -28,7 +28,7 @@ class IncrementCount
             val day = DayKey.of(now, s.resetMinutes)
             val before = evaluate(counts.countsFor(day), s)
             if (pkg !in s.monitoredApps) return before
-            val enforce = s.blockingEnabled && !s.snoozeActive(now)
+            val enforce = s.blockingActive && !s.snoozeActive(now)
             if (enforce && pkg in before.blockedApps) return before
             counts.increment(day, pkg, now)
             return evaluate(counts.countsFor(day), s)

@@ -12,12 +12,12 @@ import android.graphics.Color
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
-import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.reelguard.MainActivity
 import com.reelguard.R
+import com.reelguard.ui.guide.AccessibilityGuideActivity
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -78,7 +78,9 @@ class Notifier
                     .setContentText(text)
                     // The text is longer than one line: it also covers the case of switching ReelGuard off to pay with Google Pay.
                     .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-                    .setContentIntent(open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), 1))
+                    .setContentIntent(
+                        open(Intent(context, AccessibilityGuideActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), 1),
+                    )
                     .setAutoCancel(true)
                     .build()
             NotificationManagerCompat.from(context).notify(ID_STOPPED, n)
@@ -90,17 +92,23 @@ class Notifier
         fun postWarn(
             count: Int,
             limit: Int,
+            willBlock: Boolean,
+            offerPro: Boolean,
         ) {
             if (!canNotify()) return
+            val textId =
+                when {
+                    willBlock -> R.string.notif_warn_text
+                    offerPro -> R.string.notif_warn_text_offer
+                    else -> R.string.notif_warn_text_free
+                }
+            val text = context.getString(textId, count, limit, (limit - count).coerceAtLeast(0))
             val n =
                 NotificationCompat.Builder(context, CH_WARN)
                     .setSmallIcon(R.drawable.ic_stat)
                     .setContentTitle(context.getString(R.string.notif_warn_title))
-                    .setContentText(context.getString(R.string.notif_warn_text, count, limit, (limit - count).coerceAtLeast(0)))
-                    .setStyle(
-                        NotificationCompat.BigTextStyle()
-                            .bigText(context.getString(R.string.notif_warn_text, count, limit, (limit - count).coerceAtLeast(0))),
-                    )
+                    .setContentText(text)
+                    .setStyle(NotificationCompat.BigTextStyle().bigText(text))
                     .setColor(Color.parseColor("#D03B3B"))
                     // Pre-Oreo devices use these; on newer ones the channel above decides sound and vibration.
                     .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -112,6 +120,32 @@ class Notifier
                     .setContentIntent(open(Intent(context, MainActivity::class.java), 2))
                     .setAutoCancel(true)
                     .build()
+            NotificationManagerCompat.from(context).notify(ID_WARN, n)
+        }
+
+        /** For someone without Pro who has just reached the limit. Tapping it opens the plans. */
+        @Suppress("MissingPermission")
+        fun postLimitReached(
+            count: Int,
+            limit: Int,
+        ) {
+            if (!canNotify()) return
+            val text = context.getString(R.string.notif_limit_text, count, limit)
+            val plans =
+                Intent(context, MainActivity::class.java)
+                    .putExtra(MainActivity.EXTRA_OPEN_PRO, true)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            val n =
+                NotificationCompat.Builder(context, CH_WARN)
+                    .setSmallIcon(R.drawable.ic_stat)
+                    .setContentTitle(context.getString(R.string.notif_limit_title))
+                    .setContentText(text)
+                    .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                    .setPriority(NotificationCompat.PRIORITY_HIGH)
+                    .setContentIntent(open(plans, 3))
+                    .setAutoCancel(true)
+                    .build()
+            // Same id as the early warning, which it replaces.
             NotificationManagerCompat.from(context).notify(ID_WARN, n)
         }
 

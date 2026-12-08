@@ -1,9 +1,9 @@
 # ReelGuard Privacy Policy
 
-ReelGuard helps you keep track of how many Instagram Reels and YouTube Shorts you watch each day.
+ReelGuard helps you keep track of how many Instagram Reels, YouTube Shorts, Snapchat Spotlight and Facebook Reels you watch each day.
 
 ## What the app does with the Accessibility Service
-- It checks whether the Reels or Shorts screen of Instagram or YouTube is currently shown, and counts how many different
+- It checks whether the Reels, Shorts or Spotlight screen of Instagram, YouTube, Snapchat or Facebook is currently shown, and counts how many different
   items you swipe through.
 - It does **not** read, record, store or transmit what the videos show or say, captions, usernames, comments, search
   terms or messages.
@@ -17,6 +17,11 @@ ReelGuard helps you keep track of how many Instagram Reels and YouTube Shorts yo
 - Per day and app: the number counted, and the time of each count (kept 30 days, then deleted).
 - Your settings (limits, reset time, options).
 - Nothing else. No account is required.
+
+## Payments (ReelGuard Pro)
+Pro is a subscription bought through Google Play. Google handles the payment under its own privacy policy; ReelGuard never
+sees your card or bank details. The app asks Google Play whether a subscription is active and saves only that yes or no on
+your device.
 
 ## Data that leaves your device
 What you watch, your counts and your settings never leave your device. ReelGuard has no advertising or crash reporting.
@@ -32,17 +37,17 @@ had not yet uploaded. Google Analytics keeps this data for a limited period (2 t
 settings).
 
 **Firebase Remote Config** downloads a small configuration file (the list of screen identifiers used for detection) so
-detection can be fixed after YouTube/Instagram updates. It uploads none of your data. Like any Firebase client, it
+detection can be fixed after app updates. It uploads none of your data. Like any Firebase client, it
 sends technical request data to Google (a Firebase installation ID, app ID and version, IP address, device model and
 OS version).
 
-Builds made without a `google-services.json` (for example one you compile yourself) contain no Firebase configuration
-and make no network requests at all.
+Builds made without a `google-services.json` (for example one you compile yourself) contain no Firebase configuration.
 
 ## Permissions
 - Accessibility Service: detection described above and the "limit reached" screen.
 - Notifications (Android 13+): optional limit warnings and a notice if the service stops working.
 - Internet: used only for the anonymous usage statistics and Remote Config described above.
+- Google Play billing: to show the Pro plans, buy one and check whether it is active.
 
 ## Your control
 You can turn the service off in Android Settings > Accessibility at any time, switch individual apps off in ReelGuard,

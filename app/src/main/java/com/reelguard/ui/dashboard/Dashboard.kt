@@ -98,6 +98,10 @@ class DashboardViewModel
             widgetPlaced.value = hasWidget(context)
         }
 
+        fun turnOnBlocking() {
+            viewModelScope.launch { settings.setBlockingEnabled(true) }
+        }
+
         fun dismissWidgetPrompt() {
             viewModelScope.launch { settings.setWidgetPromptDismissed(true) }
         }
@@ -111,11 +115,22 @@ class DashboardViewModel
 @Composable
 fun DashboardScreen(
     onOpenHealth: () -> Unit,
+    onOpenPro: () -> Unit,
+    onFixService: () -> Unit,
     vm: DashboardViewModel = hiltViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh() }
-    state?.let { DashboardContent(it, onOpenHealth, onDismissWidgetPrompt = vm::dismissWidgetPrompt) }
+    state?.let {
+        DashboardContent(
+            it,
+            onOpenHealth,
+            onDismissWidgetPrompt = vm::dismissWidgetPrompt,
+            onFixService = onFixService,
+            onOpenPro = onOpenPro,
+            onTurnOnBlocking = vm::turnOnBlocking,
+        )
+    }
 }
 
 @Composable
@@ -123,6 +138,9 @@ fun DashboardContent(
     state: DashboardState,
     onOpenHealth: () -> Unit,
     onDismissWidgetPrompt: () -> Unit = {},
+    onOpenPro: () -> Unit = {},
+    onTurnOnBlocking: () -> Unit = {},
+    onFixService: () -> Unit = onOpenHealth,
 ) {
     val context = LocalContext.current
     val ls = state.limit
@@ -142,8 +160,12 @@ fun DashboardContent(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         ScreenTitle(stringResource(R.string.nav_today), date)
-        if (!state.serviceEnabled) Banner(stringResource(R.string.banner_service_off), onOpenHealth)
+        if (!state.serviceEnabled) Banner(stringResource(R.string.banner_service_off), onFixService)
         state.outdatedApps.forEach { Banner(stringResource(R.string.banner_outdated, Apps.label(it)), onOpenHealth) }
+        // "Limit reached" alone reads as "you are blocked", so say when nothing is going to stop the videos.
+        if (ls.status == LimitStatus.REACHED && !state.settings.blockingActive) {
+            BlockingOffBanner(state.settings.hasPro, onOpenPro, onTurnOnBlocking)
+        }
 
         if (state.showWidgetPrompt) {
             WidgetPrompt(
@@ -189,9 +211,12 @@ fun DashboardContent(
             }
         }
 
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            AppTile(Apps.YOUTUBE, ls, state.settings, MaterialTheme.colorScheme.extra.seriesShorts, Modifier.weight(1f))
-            AppTile(Apps.INSTAGRAM, ls, state.settings, MaterialTheme.colorScheme.extra.seriesReels, Modifier.weight(1f))
+        Apps.all.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                pair.forEach { pkg ->
+                    AppTile(pkg, ls, state.settings, MaterialTheme.colorScheme.extra.app(pkg), Modifier.weight(1f))
+                }
+            }
         }
     }
 }
@@ -216,10 +241,8 @@ private fun AppTile(
     modifier: Modifier,
 ) {
     val count = ls.counts[pkg] ?: 0
-    val cap = s.perAppLimits[pkg]
     val monitored = pkg in s.monitoredApps
-    val denominator = cap ?: ls.limit
-    val share = if (denominator > 0) (count.toFloat() / denominator).coerceIn(0f, 1f) else 0f
+    val share = if (ls.limit > 0) (count.toFloat() / ls.limit).coerceIn(0f, 1f) else 0f
     AppCard(modifier, padding = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -238,7 +261,7 @@ private fun AppTile(
                 if (share > 0f) Box(Modifier.fillMaxWidth(share).height(6.dp).clip(CircleShape).background(color))
             }
             Text(
-                if (cap != null) stringResource(R.string.dash_tile_cap, cap) else stringResource(R.string.dash_tile_share),
+                stringResource(R.string.dash_tile_share),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -289,14 +312,28 @@ private fun InfoCard(
 }
 
 @Composable
+private fun BlockingOffBanner(
+    hasPro: Boolean,
+    onOpenPro: () -> Unit,
+    onTurnOnBlocking: () -> Unit,
+) = Banner(
+    text = stringResource(if (hasPro) R.string.banner_blocking_off else R.string.banner_blocking_needs_pro),
+    onFix = if (hasPro) onTurnOnBlocking else onOpenPro,
+    action = stringResource(if (hasPro) R.string.banner_turn_on else R.string.banner_get_pro),
+    modifier = Modifier.testTag("blocking_off"),
+)
+
+@Composable
 private fun Banner(
     text: String,
     onFix: () -> Unit,
+    modifier: Modifier = Modifier,
+    action: String = stringResource(R.string.banner_fix),
 ) {
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.errorContainer,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             StatusGlyph(LimitStatus.REACHED)
@@ -314,7 +351,7 @@ private fun Banner(
                         contentColor = MaterialTheme.colorScheme.errorContainer,
                     ),
                 modifier = Modifier.heightMinimum(),
-            ) { Text(stringResource(R.string.banner_fix)) }
+            ) { Text(action) }
         }
     }
 }

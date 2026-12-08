@@ -21,6 +21,15 @@ data class SelectorEntry(
     val viewIds: List<String> = emptyList(),
     /** Resource ids whose text identifies the current item (creator handle, caption). Hashed, never stored. */
     val signatureViewIds: List<String> = emptyList(),
+    /**
+     * Resource ids of a container whose subtree is one feed item's page, for apps whose feed is not a pager list (Snapchat
+     * Spotlight). Text inside it identifies the item, like text inside a pager does.
+     */
+    val itemContainerIds: List<String> = emptyList(),
+    /** Content descriptions (lower-case, contains-match) that identify the item, e.g. Facebook's "View <creator>'s reels". Hashed. */
+    val signatureDescKeywords: List<String> = emptyList(),
+    /** Descriptions at least this long inside an item also identify it (Facebook captions are descriptions). 0 = off. */
+    val descSignatureMinLength: Int = 0,
     /** Resource ids that mark a sponsored item. */
     val adViewIds: List<String> = emptyList(),
     /** Signal B: content descriptions / texts of the right-hand action column (lower-case, contains-match). */
