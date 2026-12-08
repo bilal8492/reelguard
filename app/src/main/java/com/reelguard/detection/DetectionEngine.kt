@@ -149,22 +149,20 @@ class DetectionEngine
         val overlayModel: StateFlow<OverlayModel?> =
             combine(_active, limitState, settingsRepo.settings, snoozeTick) { active, ls, s, _ ->
                 ls ?: return@combine null
-                val enforce = s.blockingEnabled && !s.snoozeActive(System.currentTimeMillis())
+                val enforce = s.blockingActive && !s.snoozeActive(System.currentTimeMillis())
                 val pkg = active.firstOrNull { it in ls.blockedApps }
                 if (!enforce || pkg == null) return@combine null
-                val watched = if (ls.total >= ls.limit) ls.total else ls.counts[pkg] ?: 0
-                val limit = if (ls.total >= ls.limit) ls.limit else s.perAppLimits[pkg] ?: ls.limit
                 val day = DayKey.of(System.currentTimeMillis(), s.resetMinutes)
                 val nowMs = System.currentTimeMillis()
                 val apps =
                     Apps.all.filter { it in s.monitoredApps }.map {
-                        OverlayApp(it, Apps.shortLabel(it), ls.counts[it] ?: 0, s.perAppLimits[it] ?: ls.limit)
+                        OverlayApp(it, Apps.shortLabel(it), ls.counts[it] ?: 0, ls.limit)
                     }
                 OverlayModel(
                     pkg,
                     Apps.label(pkg),
-                    watched,
-                    limit,
+                    ls.total,
+                    ls.limit,
                     s.snoozeEnabled && s.snoozeUsedDay != day,
                     DayKey.nextReset(nowMs, s.resetMinutes),
                     apps,
@@ -344,6 +342,20 @@ class DetectionEngine
             widget.request()
             val s = settingsRepo.current()
             if (state.status == LimitStatus.WARN && before != LimitStatus.WARN && s.notifyWarn) maybeWarn(s, state, now)
+            // Without Pro nothing stops the videos at the limit, so that is the moment to say what Pro does.
+            if (state.status == LimitStatus.REACHED && !s.hasPro && s.notifyWarn) maybeOfferPro(s, state, now)
+        }
+
+        private suspend fun maybeOfferPro(
+            s: Settings,
+            state: LimitState,
+            now: Long,
+        ) {
+            val day = DayKey.of(now, s.resetMinutes)
+            if (health.current().limitNotifiedDay != day) {
+                health.setLimitNotifiedDay(day)
+                notifier.postLimitReached(state.total, state.limit)
+            }
         }
 
         private suspend fun maybeWarn(
@@ -354,7 +366,7 @@ class DetectionEngine
             val day = DayKey.of(now, s.resetMinutes)
             if (health.current().warnedDay != day) {
                 health.setWarnedDay(day)
-                notifier.postWarn(state.total, state.limit)
+                notifier.postWarn(state.total, state.limit, willBlock = s.blockingActive, offerPro = !s.hasPro)
             }
         }
 

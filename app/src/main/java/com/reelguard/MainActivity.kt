@@ -16,7 +16,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -31,6 +35,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.reelguard.billing.BillingRepository
 import com.reelguard.data.datastore.Settings
 import com.reelguard.data.datastore.SettingsRepository
 import com.reelguard.data.datastore.ThemeMode
@@ -42,6 +47,7 @@ import com.reelguard.ui.debug.DebugScreen
 import com.reelguard.ui.health.HealthScreen
 import com.reelguard.ui.history.HistoryScreen
 import com.reelguard.ui.onboarding.OnboardingScreen
+import com.reelguard.ui.pro.ProScreen
 import com.reelguard.ui.settings.SettingsScreen
 import com.reelguard.ui.theme.ReelGuardTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -65,16 +71,30 @@ object Routes {
     const val SETTINGS = "settings"
     const val HEALTH = "health"
     const val DEBUG = "debug"
+    const val PRO = "pro"
 }
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    @Inject lateinit var billing: BillingRepository
+
+    companion object {
+        const val EXTRA_OPEN_PRO = "open_pro"
+    }
+
+    override fun onResume() {
+        super.onResume()
+        billing.refresh()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
         )
+        // Set by the "limit reached" notification. Not repeated when the screen is rebuilt, for example on rotation.
+        val openPro = savedInstanceState == null && intent.getBooleanExtra(EXTRA_OPEN_PRO, false)
         setContent {
             val vm: MainViewModel = hiltViewModel()
             val s by vm.settings.collectAsStateWithLifecycle()
@@ -94,7 +114,7 @@ class MainActivity : ComponentActivity() {
             }
             ReelGuardTheme(mode) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    s?.let { AppNav(startOnboarding = !it.onboardingDone) }
+                    s?.let { AppNav(startOnboarding = !it.onboardingDone, openPro = openPro) }
                 }
             }
         }
@@ -102,7 +122,10 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun AppNav(startOnboarding: Boolean) {
+fun AppNav(
+    startOnboarding: Boolean,
+    openPro: Boolean = false,
+) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val current = entry?.destination
@@ -113,6 +136,7 @@ fun AppNav(startOnboarding: Boolean) {
             NavItem(Routes.SETTINGS, stringResource(R.string.nav_settings), NavKind.SETTINGS),
         )
     val selected = items.firstOrNull { item -> current?.hierarchy?.any { it.route == item.route } == true }?.route
+    var offerPro by rememberSaveable { mutableStateOf(openPro) }
     Box(Modifier.fillMaxSize()) {
         NavHost(
             nav,
@@ -120,15 +144,35 @@ fun AppNav(startOnboarding: Boolean) {
             modifier = Modifier.statusBarsPadding(),
         ) {
             composable(Routes.ONBOARDING) {
-                OnboardingScreen(onDone = { nav.navigate(Routes.TODAY) { popUpTo(Routes.ONBOARDING) { inclusive = true } } })
+                OnboardingScreen(
+                    onDone = {
+                        nav.navigate(Routes.TODAY) { popUpTo(Routes.ONBOARDING) { inclusive = true } }
+                        offerPro = true
+                    },
+                )
             }
-            composable(Routes.TODAY) { DashboardScreen(onOpenHealth = { nav.navigate(Routes.HEALTH) }) }
+            composable(Routes.TODAY) {
+                DashboardScreen(onOpenHealth = { nav.navigate(Routes.HEALTH) }, onOpenPro = { nav.navigate(Routes.PRO) })
+            }
             composable(Routes.HISTORY) { HistoryScreen() }
             composable(Routes.SETTINGS) {
-                SettingsScreen(onOpenHealth = { nav.navigate(Routes.HEALTH) }, onOpenDebug = { nav.navigate(Routes.DEBUG) })
+                SettingsScreen(
+                    onOpenHealth = { nav.navigate(Routes.HEALTH) },
+                    onOpenDebug = { nav.navigate(Routes.DEBUG) },
+                    onOpenPro = { nav.navigate(Routes.PRO) },
+                )
             }
             composable(Routes.HEALTH) { HealthScreen() }
+            composable(Routes.PRO) { ProScreen(onClose = { nav.popBackStack() }) }
             composable(Routes.DEBUG) { DebugScreen() }
+        }
+        // Offered once after setup, or from the notification, with a plain "Not now". It has to wait until setup is saved:
+        // that changes the start destination, which rebuilds the graph and would drop a screen opened before it.
+        LaunchedEffect(offerPro, startOnboarding) {
+            if (offerPro && !startOnboarding) {
+                offerPro = false
+                nav.navigate(Routes.PRO)
+            }
         }
         if (selected != null) {
             FloatingNavBar(

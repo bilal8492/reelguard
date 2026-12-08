@@ -89,14 +89,6 @@ class SettingsViewModel
             message.value = if (repo.setCombinedLimit(v, day(s))) null else R.string.msg_raise_once
         }
 
-        fun setAppLimit(
-            s: Settings,
-            pkg: String,
-            v: Int?,
-        ) = viewModelScope.launch {
-            message.value = if (repo.setAppLimit(pkg, v, day(s))) null else R.string.msg_raise_once
-        }
-
         fun setReset(minutes: Int) =
             viewModelScope.launch {
                 repo.setResetMinutes(minutes)
@@ -129,6 +121,7 @@ class SettingsViewModel
 fun SettingsScreen(
     onOpenHealth: () -> Unit,
     onOpenDebug: () -> Unit,
+    onOpenPro: () -> Unit,
     vm: SettingsViewModel = hiltViewModel(),
 ) {
     val s by vm.settings.collectAsStateWithLifecycle()
@@ -159,24 +152,13 @@ fun SettingsScreen(
             NumberRow(
                 stringResource(R.string.set_combined_limit),
                 settings.combinedLimit.toString(),
-                hint = stringResource(R.string.set_combined_limit_hint),
+                hint =
+                    stringResource(
+                        if (settings.hasPro) R.string.set_combined_limit_hint else R.string.set_combined_limit_hint_free,
+                    ),
             ) { v ->
                 val n = v.toIntOrNull()?.coerceAtLeast(1) ?: return@NumberRow
                 if (n > settings.combinedLimit) gated { vm.setLimit(settings, n) } else vm.setLimit(settings, n)
-            }
-            Apps.all.forEach { pkg ->
-                val cap = settings.perAppLimits[pkg]
-                NumberRow(
-                    stringResource(R.string.set_app_limit, Apps.label(pkg)),
-                    cap?.toString().orEmpty(),
-                    hint = stringResource(R.string.set_app_limit_hint, Apps.label(pkg)),
-                    placeholder = stringResource(R.string.set_no_limit),
-                    allowEmpty = true,
-                ) { v ->
-                    val n = v.toIntOrNull()?.coerceAtLeast(1)
-                    val raising = cap != null && (n == null || n > cap)
-                    if (raising) gated { vm.setAppLimit(settings, pkg, n) } else vm.setAppLimit(settings, pkg, n)
-                }
             }
             var warn by remember(settings.warnAt) { mutableFloatStateOf(settings.warnAt / 10f) }
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
@@ -231,15 +213,32 @@ fun SettingsScreen(
 
         SectionHeader(stringResource(R.string.set_blocking))
         Group {
+            ActionRow(
+                stringResource(R.string.pro_title),
+                stringResource(
+                    when {
+                        settings.proSubscribed -> R.string.set_pro_active
+                        settings.earlyUser -> R.string.set_pro_early
+                        else -> R.string.set_pro_offer
+                    },
+                ),
+                onClick = onOpenPro,
+            )
             SwitchRow(
                 stringResource(R.string.set_blocking_enabled),
-                stringResource(R.string.set_blocking_hint),
-                settings.blockingEnabled,
+                stringResource(if (settings.hasPro) R.string.set_blocking_hint else R.string.set_blocking_locked),
+                settings.blockingActive,
             ) { want ->
-                if (!want) gated { vm.setBlocking(false) } else vm.setBlocking(true)
+                when {
+                    !settings.hasPro -> onOpenPro()
+                    !want -> gated { vm.setBlocking(false) }
+                    else -> vm.setBlocking(true)
+                }
             }
-            SwitchRow(stringResource(R.string.set_snooze), stringResource(R.string.set_snooze_hint), settings.snoozeEnabled) {
-                vm.setSnooze(it)
+            if (settings.hasPro) {
+                SwitchRow(stringResource(R.string.set_snooze), stringResource(R.string.set_snooze_hint), settings.snoozeEnabled) {
+                    vm.setSnooze(it)
+                }
             }
         }
 
@@ -370,8 +369,6 @@ private fun NumberRow(
     label: String,
     value: String,
     hint: String? = null,
-    placeholder: String? = null,
-    allowEmpty: Boolean = false,
     onApply: (String) -> Unit,
 ) {
     var text by remember(value) { mutableStateOf(value) }
@@ -387,15 +384,11 @@ private fun NumberRow(
                 onValueChange = { text = it.filter(Char::isDigit).take(4) },
                 singleLine = true,
                 shape = MaterialTheme.shapes.medium,
-                placeholder =
-                    placeholder?.let { p ->
-                        { Text(p, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
-                    },
                 textStyle = TextStyle(textAlign = TextAlign.Center, fontSize = MaterialTheme.typography.titleMedium.fontSize),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.widthIn(min = 84.dp, max = 96.dp),
             )
-            val dirty = text != value && (allowEmpty || text.isNotEmpty())
+            val dirty = text != value && text.isNotEmpty()
             if (dirty) {
                 FilledTonalButton(onClick = { onApply(text) }, modifier = Modifier.padding(start = 8.dp).heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.apply))

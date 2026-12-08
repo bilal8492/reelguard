@@ -13,6 +13,10 @@
     <string name="notif_stopped_text">The accessibility service was turned off. Tap to turn it back on.</string>
     <string name="notif_warn_title">Slow down: almost at your daily limit</string>
     <string name="notif_warn_text">%1$d of %2$d short videos watched today. Only %3$d left before ReelGuard blocks them.</string>
+    <string name="notif_warn_text_free">%1$d of %2$d short videos watched today. Only %3$d left before your daily limit.</string>
+    <string name="notif_warn_text_offer">%1$d of %2$d short videos watched today. Only %3$d left. ReelGuard Pro can stop you at your limit.</string>
+    <string name="notif_limit_title">You\'ve hit your daily limit</string>
+    <string name="notif_limit_text">%1$d of %2$d short videos watched today. ReelGuard Pro can stop the videos for you.</string>
 
     <!-- Overlay -->
     <string name="overlay_title">Daily limit reached</string>
@@ -58,7 +62,6 @@
     <string name="dash_remaining">Remaining</string>
     <string name="dash_est_short">Est. time</string>
     <string name="dash_resets">Resets</string>
-    <string name="dash_tile_cap">of %1$d limit</string>
     <string name="dash_tile_share">watched today</string>
     <string name="hist_subtitle">Short videos per day</string>
     <string name="hist_limit_label">Limit %1$d</string>
@@ -84,6 +87,10 @@
     <string name="banner_service_off">Detection is off. ReelGuard cannot count until the accessibility service is enabled.</string>
     <string name="banner_outdated">Detection may be outdated for %1$s.</string>
     <string name="banner_fix">Fix</string>
+    <string name="banner_blocking_needs_pro">Blocking is off, so videos keep playing. It needs ReelGuard Pro.</string>
+    <string name="banner_blocking_off">Blocking is turned off, so videos keep playing.</string>
+    <string name="banner_get_pro">Get Pro</string>
+    <string name="banner_turn_on">Turn on</string>
 
     <!-- History -->
     <string name="hist_7">7 days</string>
@@ -102,13 +109,11 @@
     <string name="hist_busiest_value">%1$02d:00</string>
 
     <!-- Settings -->
-    <string name="set_limits">Daily limits</string>
+    <string name="set_limits">Daily limit</string>
     <string name="set_combined_limit">Daily limit (all apps)</string>
     <string name="set_combined_limit_hint">How many short videos you can watch in total each day. When you reach it, all apps are blocked.</string>
-    <string name="set_app_limit">%1$s limit</string>
-    <string name="set_app_limit_hint">Optional. Blocks only %1$s after this many, even if your daily limit isn\'t reached yet. Leave empty for no separate limit.</string>
-    <string name="set_no_limit">None</string>
-    <string name="set_raise_rule">You can lower a limit any time. Raising or removing a limit is allowed once per day.</string>
+    <string name="set_combined_limit_hint_free">How many short videos you want to watch in total each day. ReelGuard warns you as you get close.</string>
+    <string name="set_raise_rule">You can lower your limit any time. Raising it is allowed once per day.</string>
     <string name="set_warn_off">Early warning: off</string>
     <string name="set_warn_at">Warn me at %1$d%% of my daily limit</string>
     <string name="set_warn_hint">Slide to 0 to turn the warning off.</string>
@@ -150,7 +155,7 @@
     <!-- Onboarding -->
     <string name="ob_next">Continue</string>
     <string name="ob_welcome_title">Welcome to ReelGuard</string>
-    <string name="ob_welcome_body">ReelGuard counts how many Reels, Shorts and Spotlight videos you watch each day on Instagram, Facebook, YouTube and Snapchat, lets you set a limit, and blocks them when you reach it. Regular videos, your feed, stories and messages are never blocked.</string>
+    <string name="ob_welcome_body">ReelGuard counts how many Reels, Shorts and Spotlight videos you watch each day on Instagram, Facebook, YouTube and Snapchat, and lets you set a daily limit. With ReelGuard Pro it also blocks them when you reach it. Regular videos, your feed, stories and messages are never blocked.</string>
     <string name="ob_limit_title">Set your daily limit</string>
     <string name="ob_limit_body">How many short videos do you want to allow yourself in total each day? Pick a number that feels a little hard to reach. You can change it any time in Settings.</string>
     <string name="ob_limit_per_day">per day</string>
@@ -172,6 +177,33 @@
     <string name="ob_done_title">All set</string>
     <string name="ob_done_body">Your daily limit is %1$d short videos combined. You can change it in Settings.</string>
     <string name="ob_finish">Start</string>
+
+    <!-- Pro subscription -->
+    <string name="pro_title">ReelGuard Pro</string>
+    <string name="pro_body">Pro blocks Reels, Shorts and Spotlight when you reach your daily limit.</string>
+    <string name="pro_free_body">Counting, history, the widget and limit warnings stay free.</string>
+    <string name="pro_monthly">Monthly</string>
+    <string name="pro_yearly">Yearly</string>
+    <string name="pro_per_month">%1$s / month</string>
+    <string name="pro_per_year">%1$s / year</string>
+    <string name="pro_subscribe">Subscribe</string>
+    <string name="pro_terms">Renews automatically at the price shown until you cancel. Cancel any time in Google Play.</string>
+    <string name="pro_not_now">Not now</string>
+    <string name="pro_close">Close</string>
+    <string name="pro_restore">Restore purchase</string>
+    <string name="pro_retry">Try again</string>
+    <string name="pro_manage">Manage subscription</string>
+    <string name="pro_loading">Loading plans…</string>
+    <string name="pro_unavailable">Plans are not available right now. Check your connection, and that ReelGuard was installed from Google Play.</string>
+    <string name="pro_pending">Your payment is still processing. Pro turns on as soon as Google Play confirms it.</string>
+    <string name="pro_active">Pro is active. Thank you for supporting ReelGuard.</string>
+    <string name="pro_early_user">You had ReelGuard before Pro, so blocking stays free on this phone.</string>
+    <string name="pro_restored">Pro restored.</string>
+    <string name="pro_nothing_to_restore">No active subscription was found for this Google account.</string>
+    <string name="set_pro_offer">Monthly or yearly plan that unlocks blocking</string>
+    <string name="set_pro_active">Active. Tap to manage</string>
+    <string name="set_pro_early">Blocking is free on this phone</string>
+    <string name="set_blocking_locked">Needs ReelGuard Pro</string>
 
     <!-- Health -->
     <string name="health_service_enabled">Accessibility service enabled</string>

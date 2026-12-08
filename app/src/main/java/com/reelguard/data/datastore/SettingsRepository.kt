@@ -21,7 +21,6 @@ private val Context.settingsStore by preferencesDataStore("settings")
 
 internal object Keys {
     val combinedLimit = intPreferencesKey("combined_limit")
-    val perAppLimits = stringPreferencesKey("per_app_limits")
     val resetMinutes = intPreferencesKey("reset_minutes")
     val warnAt = intPreferencesKey("warn_at")
     val monitoredApps = stringSetPreferencesKey("monitored_apps")
@@ -40,6 +39,8 @@ internal object Keys {
     val showCounter = booleanPreferencesKey("show_counter")
     val widgetPromptDismissed = booleanPreferencesKey("widget_prompt_dismissed")
     val shareUsage = booleanPreferencesKey("share_usage")
+    val proSubscribed = booleanPreferencesKey("pro_subscribed")
+    val earlyUser = booleanPreferencesKey("early_user")
 }
 
 private const val MAX_INITIAL_LIMIT = 999
@@ -104,6 +105,17 @@ class SettingsRepository
 
         suspend fun setShareUsage(v: Boolean) = edit { it[Keys.shareUsage] = v }
 
+        suspend fun setProSubscribed(v: Boolean) = edit { it[Keys.proSubscribed] = v }
+
+        /**
+         * Decided once, on the first start of a version with a paid plan: an install that had already finished setup keeps
+         * blocking for free. Must run before setup can finish, so it is called as the app starts.
+         */
+        suspend fun markEarlyUserOnce() =
+            edit {
+                if (Keys.earlyUser !in it) it[Keys.earlyUser] = it[Keys.onboardingDone] == true
+            }
+
         /**
          * Sets the combined limit. Lowering is always allowed; raising is allowed at most once per [dayKey].
          * Returns false if a raise was refused. The UI is responsible for the wait/phrase friction before calling.
@@ -126,25 +138,6 @@ class SettingsRepository
             return true
         }
 
-        /** Per-app cap; null removes it. Raising or removing counts as a raise (once per day). */
-        suspend fun setAppLimit(
-            pkg: String,
-            limit: Int?,
-            dayKey: String,
-        ): Boolean {
-            val cur = current()
-            val old = cur.perAppLimits[pkg]
-            val raising = limit == null && old != null || (limit != null && old != null && limit > old)
-            if (raising && cur.limitRaisedDay == dayKey && cur.frictionMode != FrictionMode.NONE) return false
-            val map = cur.perAppLimits.toMutableMap()
-            if (limit == null) map.remove(pkg) else map[pkg] = limit.coerceAtLeast(1)
-            edit {
-                it[Keys.perAppLimits] = encodeLimits(map)
-                if (raising) it[Keys.limitRaisedDay] = dayKey
-            }
-            return true
-        }
-
         /** One 5-minute snooze per day. Returns false if snooze is off or already used today. */
         suspend fun snooze(
             dayKey: String,
@@ -160,24 +153,14 @@ class SettingsRepository
         }
 
         suspend fun clearSnooze() = edit { it[Keys.snoozeUntil] = 0L }
-
-        companion object {
-            fun encodeLimits(m: Map<String, Int>) = m.entries.joinToString(";") { "${it.key}=${it.value}" }
-
-            fun decodeLimits(s: String?): Map<String, Int> =
-                s.orEmpty().split(";").mapNotNull { part ->
-                    val kv = part.split("=")
-                    val v = kv.getOrNull(1)?.toIntOrNull()
-                    if (kv.size == 2 && v != null && kv[0].isNotBlank()) kv[0] to v else null
-                }.toMap()
-        }
     }
 
+// One fallback per saved field: long, but not complicated.
+@Suppress("CyclomaticComplexMethod")
 private fun Preferences.toSettings(): Settings {
     val d = Settings()
     return Settings(
         combinedLimit = this[Keys.combinedLimit] ?: d.combinedLimit,
-        perAppLimits = SettingsRepository.decodeLimits(this[Keys.perAppLimits]),
         resetMinutes = this[Keys.resetMinutes] ?: d.resetMinutes,
         warnAt = this[Keys.warnAt] ?: d.warnAt,
         monitoredApps = this[Keys.monitoredApps] ?: d.monitoredApps,
@@ -196,6 +179,8 @@ private fun Preferences.toSettings(): Settings {
         showCounter = this[Keys.showCounter] ?: d.showCounter,
         widgetPromptDismissed = this[Keys.widgetPromptDismissed] ?: d.widgetPromptDismissed,
         shareUsage = this[Keys.shareUsage] ?: d.shareUsage,
+        proSubscribed = this[Keys.proSubscribed] ?: d.proSubscribed,
+        earlyUser = this[Keys.earlyUser] ?: d.earlyUser,
     )
 }
 
