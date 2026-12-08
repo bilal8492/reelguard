@@ -111,11 +111,12 @@ class DashboardViewModel
 @Composable
 fun DashboardScreen(
     onOpenHealth: () -> Unit,
+    onFixService: () -> Unit,
     vm: DashboardViewModel = hiltViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh() }
-    state?.let { DashboardContent(it, onOpenHealth, onDismissWidgetPrompt = vm::dismissWidgetPrompt) }
+    state?.let { DashboardContent(it, onOpenHealth, onDismissWidgetPrompt = vm::dismissWidgetPrompt, onFixService = onFixService) }
 }
 
 @Composable
@@ -123,6 +124,7 @@ fun DashboardContent(
     state: DashboardState,
     onOpenHealth: () -> Unit,
     onDismissWidgetPrompt: () -> Unit = {},
+    onFixService: () -> Unit = onOpenHealth,
 ) {
     val context = LocalContext.current
     val ls = state.limit
@@ -142,7 +144,7 @@ fun DashboardContent(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         ScreenTitle(stringResource(R.string.nav_today), date)
-        if (!state.serviceEnabled) Banner(stringResource(R.string.banner_service_off), onOpenHealth)
+        if (!state.serviceEnabled) Banner(stringResource(R.string.banner_service_off), onFixService)
         state.outdatedApps.forEach { Banner(stringResource(R.string.banner_outdated, Apps.label(it)), onOpenHealth) }
 
         if (state.showWidgetPrompt) {

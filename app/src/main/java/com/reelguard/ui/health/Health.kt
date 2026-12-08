@@ -21,6 +21,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -46,6 +49,7 @@ import com.reelguard.ui.common.SectionHeader
 import com.reelguard.ui.common.StatusChip
 import com.reelguard.ui.common.StatusGlyph
 import com.reelguard.ui.guide.AccessibilityGuideActivity
+import com.reelguard.ui.permission.AccessibilitySheet
 import com.reelguard.work.isServiceEnabled
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -98,6 +102,16 @@ fun HealthScreen(vm: HealthViewModel = hiltViewModel()) {
     val ui by vm.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh() }
     val context = LocalContext.current
+    var asking by rememberSaveable { mutableStateOf(false) }
+    if (asking) {
+        AccessibilitySheet(
+            onAccept = {
+                asking = false
+                AccessibilityGuideActivity.start(context)
+            },
+            onDeny = { asking = false },
+        )
+    }
     val s = ui ?: return
     val allGood = s.serviceEnabled && s.serviceConnected && s.batteryExempt && s.outdatedApps.isEmpty()
     Column(
@@ -149,7 +163,7 @@ fun HealthScreen(vm: HealthViewModel = hiltViewModel()) {
                 if (s.serviceEnabled) {
                     context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 } else {
-                    AccessibilityGuideActivity.launch(context)
+                    asking = true
                 }
             },
         )

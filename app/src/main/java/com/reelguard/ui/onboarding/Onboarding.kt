@@ -2,9 +2,7 @@ package com.reelguard.ui.onboarding
 
 import android.Manifest
 import android.content.Context
-import android.content.Intent
 import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -30,6 +28,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -40,8 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -64,11 +61,14 @@ import com.reelguard.ui.common.ProgressRing
 import com.reelguard.ui.common.SecondaryButton
 import com.reelguard.ui.common.StatusGlyph
 import com.reelguard.ui.guide.AccessibilityGuideActivity
-import com.reelguard.ui.guide.GuideSteps
-import com.reelguard.ui.guide.installerPackage
+import com.reelguard.ui.permission.AccessibilitySheet
+import com.reelguard.ui.permission.PermissionRow
+import com.reelguard.widget.hasWidget
+import com.reelguard.widget.requestPinWidget
 import com.reelguard.work.isServiceEnabled
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -126,11 +126,27 @@ fun OnboardingScreen(
         startStep = if (saved.consentGiven) PERMISSION_STEP else 0,
         startLimit = if (saved.consentGiven) saved.limit else LIMIT_START,
         onConsent = vm::giveConsent,
+        widget = rememberWidgetActions(),
     )
 }
 
-private const val PERMISSION_STEP = 3
+/** What the widget step needs from the launcher. [add] returns false if this launcher cannot add widgets for an app. */
+class WidgetActions(
+    val isPlaced: () -> Boolean = { false },
+    val add: () -> Boolean = { true },
+)
+
+@Composable
+private fun rememberWidgetActions(): WidgetActions {
+    val context = LocalContext.current
+    return remember(context) { WidgetActions(isPlaced = { hasWidget(context) }, add = { requestPinWidget(context) }) }
+}
+
+private const val PERMISSION_STEP = 2
+private const val WIDGET_STEP = 3
 private const val LAST = 4
+private const val WIDGET_CHECK_MS = 700L
+private const val WIDGET_SAMPLE_SHARE = 0.4f
 private const val LIMIT_STEP = 5
 private const val LIMIT_MIN = 5
 private const val LIMIT_MAX = 500
@@ -144,14 +160,25 @@ fun OnboardingContent(
     startStep: Int = 0,
     startLimit: Int = LIMIT_START,
     onConsent: (limit: Int) -> Unit = {},
+    widget: WidgetActions = WidgetActions(),
 ) {
     var step by rememberSaveable { mutableIntStateOf(startStep) }
     var limit by rememberSaveable { mutableIntStateOf(startLimit) }
     var declined by rememberSaveable { mutableStateOf(false) }
+    var asking by rememberSaveable { mutableStateOf(false) }
     var enabled by remember { mutableStateOf(isServiceEnabled()) }
+    var widgetPlaced by remember { mutableStateOf(widget.isPlaced()) }
+    var widgetUnsupported by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { enabled = isServiceEnabled() }
-    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { step = LAST }
+    // The launcher places the widget a moment after its dialog closes and does not tell us, so look while the step is showing.
+    LaunchedEffect(step) {
+        while (step == WIDGET_STEP) {
+            widgetPlaced = widget.isPlaced()
+            delay(WIDGET_CHECK_MS)
+        }
+    }
+    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { step = WIDGET_STEP }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
         StepBar(step)
@@ -160,24 +187,26 @@ fun OnboardingContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Hero(step, enabled, limit)
+            Hero(step, limit)
             when (step) {
                 0 -> Copy(stringResource(R.string.ob_welcome_title), stringResource(R.string.ob_welcome_body))
                 1 -> {
                     Copy(stringResource(R.string.ob_limit_title), stringResource(R.string.ob_limit_body))
                     LimitPicker(limit) { limit = it }
                 }
-                2 -> DisclosureCopy(declined)
-                3 -> {
-                    Copy(stringResource(R.string.ob_enable_title), stringResource(R.string.ob_enable_body))
-                    ServiceState(enabled)
-                    if (GuideSteps.needsRestrictedHint(Build.VERSION.SDK_INT, context.installerPackage())) {
-                        Text(
-                            stringResource(R.string.ob_restricted_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                        )
+                PERMISSION_STEP -> {
+                    Copy(stringResource(R.string.perm_setup_title), stringResource(R.string.perm_setup_body))
+                    PermissionRow(granted = enabled, onAllow = { asking = true })
+                    if (declined && !enabled) {
+                        Text(stringResource(R.string.ob_declined), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+                    }
+                }
+                WIDGET_STEP -> {
+                    Copy(stringResource(R.string.ob_widget_title), stringResource(R.string.widget_prompt_body))
+                    if (widgetPlaced) {
+                        Text(stringResource(R.string.ob_widget_added), style = MaterialTheme.typography.titleMedium)
+                    } else if (widgetUnsupported) {
+                        Text(stringResource(R.string.set_widget_unsupported), textAlign = TextAlign.Center)
                     }
                 }
                 else -> Copy(stringResource(R.string.ob_done_title), stringResource(R.string.ob_done_body, limit))
@@ -186,51 +215,50 @@ fun OnboardingContent(
         Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             when (step) {
                 0 -> PrimaryButton(stringResource(R.string.ob_next), { step = 1 }, Modifier.testTag("next"))
-                1 -> PrimaryButton(stringResource(R.string.ob_next), { step = 2 }, Modifier.testTag("limit_next"))
-                2 -> {
-                    PrimaryButton(
-                        stringResource(R.string.ob_agree),
-                        {
-                            onConsent(limit)
-                            step = PERMISSION_STEP
-                        },
-                        Modifier.testTag("agree"),
-                    )
-                    SecondaryButton(stringResource(R.string.ob_decline), { declined = true })
-                }
-                3 -> {
+                1 -> PrimaryButton(stringResource(R.string.ob_next), { step = PERMISSION_STEP }, Modifier.testTag("limit_next"))
+                PERMISSION_STEP ->
+                    // There is no way to skip this step: ReelGuard cannot count anything until the service is on.
                     if (enabled) {
-                        // There is no way to skip this step: ReelGuard cannot count anything until the service is on.
                         PrimaryButton(
                             stringResource(R.string.ob_next),
                             {
                                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                     notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                 } else {
-                                    step = LAST
+                                    step = WIDGET_STEP
                                 }
                             },
                             Modifier.testTag("permission_continue"),
                         )
+                    }
+                WIDGET_STEP ->
+                    if (widgetPlaced || widgetUnsupported) {
+                        PrimaryButton(stringResource(R.string.ob_next), { step = LAST }, Modifier.testTag("widget_continue"))
                     } else {
                         PrimaryButton(
-                            stringResource(R.string.ob_guide_show),
-                            { AccessibilityGuideActivity.launch(context) },
-                            Modifier.testTag("guide_show"),
+                            stringResource(R.string.widget_prompt_add),
+                            { widgetUnsupported = !widget.add() },
+                            Modifier.testTag("widget_add"),
                         )
-                        SecondaryButton(
-                            stringResource(R.string.ob_open_settings_manual),
-                            {
-                                context.startActivity(
-                                    Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                                )
-                            },
-                        )
+                        SecondaryButton(stringResource(R.string.widget_prompt_later), { step = LAST }, Modifier.testTag("widget_skip"))
                     }
-                }
                 else -> PrimaryButton(stringResource(R.string.ob_finish), { onFinish(limit) }, Modifier.testTag("next"))
             }
         }
+    }
+    if (asking) {
+        AccessibilitySheet(
+            onAccept = {
+                asking = false
+                declined = false
+                onConsent(limit)
+                AccessibilityGuideActivity.start(context)
+            },
+            onDeny = {
+                asking = false
+                declined = true
+            },
+        )
     }
 }
 
@@ -294,52 +322,23 @@ private fun Copy(
     Text(body, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
 }
 
+/** Roughly what the home-screen widget looks like, using the limit just picked. */
 @Composable
-private fun DisclosureCopy(declined: Boolean) {
-    Text(
-        stringResource(R.string.ob_disclosure_title),
-        style = MaterialTheme.typography.headlineMedium,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.testTag("disclosure_title"),
-    )
-    AppCard(Modifier.fillMaxWidth()) {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(stringResource(R.string.ob_disclosure_body), style = MaterialTheme.typography.bodyMedium)
-            Point(true, stringResource(R.string.ob_pt_detects))
-            Point(true, stringResource(R.string.ob_pt_counts))
-            Point(false, stringResource(R.string.ob_pt_no_content))
-            Point(false, stringResource(R.string.ob_pt_no_upload))
+private fun WidgetSample(limit: Int) {
+    val watched = (limit * WIDGET_SAMPLE_SHARE).toInt()
+    AppCard(Modifier.size(168.dp), padding = 16.dp) {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
+            ProgressRing(WIDGET_SAMPLE_SHARE, MaterialTheme.colorScheme.primary, Modifier.size(100.dp), strokeWidth = 10.dp) {
+                Text(watched.toString(), style = MaterialTheme.typography.headlineMedium)
+            }
+            Text(stringResource(R.string.widget_left, limit - watched), style = MaterialTheme.typography.bodyMedium)
         }
-    }
-    if (declined) Text(stringResource(R.string.ob_declined), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-}
-
-@Composable
-private fun Point(
-    does: Boolean,
-    text: String,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        StatusGlyph(if (does) LimitStatus.OK else LimitStatus.REACHED)
-        Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun ServiceState(enabled: Boolean) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        StatusGlyph(if (enabled) LimitStatus.OK else LimitStatus.WARN)
-        Text(
-            stringResource(if (enabled) R.string.ob_enabled else R.string.ob_not_enabled),
-            style = MaterialTheme.typography.titleMedium,
-        )
     }
 }
 
 @Composable
 private fun Hero(
     step: Int,
-    enabled: Boolean,
     limit: Int,
 ) {
     val primary = MaterialTheme.colorScheme.primary
@@ -359,7 +358,7 @@ private fun Hero(
                     )
                 }
             }
-        2 ->
+        PERMISSION_STEP ->
             Canvas(Modifier.size(120.dp)) {
                 val s = size.minDimension
                 val shield =
@@ -382,16 +381,7 @@ private fun Hero(
                     }
                 drawPath(tick, primary, style = Stroke(s * 0.06f, cap = StrokeCap.Round))
             }
-        3 ->
-            Canvas(Modifier.size(width = 150.dp, height = 84.dp)) {
-                val track = if (enabled) primary else Color(0xFF898781)
-                drawRoundRect(
-                    track.copy(alpha = if (enabled) 1f else 0.35f),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2, size.height / 2),
-                )
-                val cx = if (enabled) size.width - size.height / 2 else size.height / 2
-                drawCircle(Color.White, size.height * 0.38f, Offset(cx, size.height / 2))
-            }
+        WIDGET_STEP -> WidgetSample(limit)
         else -> StatusGlyph(LimitStatus.OK, Modifier.size(112.dp))
     }
 }
