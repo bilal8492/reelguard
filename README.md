@@ -4,7 +4,8 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 An Android app that counts the Instagram Reels, YouTube Shorts, Snapchat Spotlight and Facebook Reels you watch each day, lets you set a daily limit, and
-shows a "limit reached" screen when you hit it. Regular videos, feeds, stories and messages are never blocked.
+shows a "limit reached" screen when you hit it
+(blocking needs the [ReelGuard Pro](docs/BILLING.md) subscription). Regular videos, feeds, stories and messages are never blocked.
 What you watch and your counts stay on your device: no account, no ads. Anonymous usage statistics (app opens and your
 country) are on by default and can be switched off in Settings.
 

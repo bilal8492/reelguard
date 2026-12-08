@@ -192,9 +192,8 @@ private fun WidgetContent(
     @Composable
     fun Rows(list: List<String> = pkgs) {
         list.forEach { pkg ->
-            val cap = settings.perAppLimits[pkg] ?: state.limit
             val count = state.counts[pkg] ?: 0
-            val share = if (cap > 0) count.toFloat() / cap else 0f
+            val share = if (state.limit > 0) count.toFloat() / state.limit else 0f
             AppRow(
                 if (showNames) Apps.shortLabel(pkg) else null,
                 count,

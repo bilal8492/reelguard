@@ -25,6 +25,8 @@ data class HealthState(
     val outdatedApps: Set<String> = emptySet(),
     val stopNotified: Boolean = false,
     val warnedDay: String = "",
+    /** Day on which the "limit reached, Pro can stop the videos" notification was last posted. */
+    val limitNotifiedDay: String = "",
 )
 
 @Singleton
@@ -39,6 +41,7 @@ class HealthRepository
         private val outdated = stringSetPreferencesKey("outdated")
         private val stopNotified = booleanPreferencesKey("stop_notified")
         private val warnedDay = stringPreferencesKey("warned_day")
+        private val limitNotifiedDay = stringPreferencesKey("limit_notified_day")
 
         val state: Flow<HealthState> =
             store.data.map {
@@ -48,6 +51,7 @@ class HealthRepository
                     outdatedApps = it[outdated] ?: emptySet(),
                     stopNotified = it[stopNotified] ?: false,
                     warnedDay = it[warnedDay] ?: "",
+                    limitNotifiedDay = it[limitNotifiedDay] ?: "",
                 )
             }.distinctUntilChanged()
 
@@ -78,4 +82,6 @@ class HealthRepository
         suspend fun setStopNotified(v: Boolean) = store.edit { it[stopNotified] = v }
 
         suspend fun setWarnedDay(day: String) = store.edit { it[warnedDay] = day }
+
+        suspend fun setLimitNotifiedDay(day: String) = store.edit { it[limitNotifiedDay] = day }
     }

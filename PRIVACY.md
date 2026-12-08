@@ -18,6 +18,11 @@ ReelGuard helps you keep track of how many Instagram Reels, YouTube Shorts, Snap
 - Your settings (limits, reset time, options).
 - Nothing else. No account is required.
 
+## Payments (ReelGuard Pro)
+Pro is a subscription bought through Google Play. Google handles the payment under its own privacy policy; ReelGuard never
+sees your card or bank details. The app asks Google Play whether a subscription is active and saves only that yes or no on
+your device.
+
 ## Data that leaves your device
 What you watch, your counts and your settings never leave your device. ReelGuard has no advertising or crash reporting.
 
@@ -36,13 +41,13 @@ detection can be fixed after app updates. It uploads none of your data. Like any
 sends technical request data to Google (a Firebase installation ID, app ID and version, IP address, device model and
 OS version).
 
-Builds made without a `google-services.json` (for example one you compile yourself) contain no Firebase configuration
-and make no network requests at all.
+Builds made without a `google-services.json` (for example one you compile yourself) contain no Firebase configuration.
 
 ## Permissions
 - Accessibility Service: detection described above and the "limit reached" screen.
 - Notifications (Android 13+): optional limit warnings and a notice if the service stops working.
 - Internet: used only for the anonymous usage statistics and Remote Config described above.
+- Google Play billing: to show the Pro plans, buy one and check whether it is active.
 
 ## Your control
 You can turn the service off in Android Settings > Accessibility at any time, switch individual apps off in ReelGuard,

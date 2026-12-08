@@ -32,12 +32,7 @@ class EvaluateLimit
                 val monitored = s.monitoredApps
                 val total = counts.filterKeys { it in monitored }.values.sum()
                 val combinedReached = total >= s.combinedLimit
-                val perAppReached =
-                    monitored.filter { pkg ->
-                        val cap = s.perAppLimits[pkg]
-                        cap != null && (counts[pkg] ?: 0) >= cap
-                    }.toSet()
-                val blocked = if (combinedReached) monitored else perAppReached
+                val blocked = if (combinedReached) monitored else emptySet()
                 val status =
                     when {
                         blocked.isNotEmpty() -> LimitStatus.REACHED

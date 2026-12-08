@@ -13,6 +13,7 @@ import com.reelguard.domain.EvaluateLimit
 import com.reelguard.ui.dashboard.DashboardContent
 import com.reelguard.ui.dashboard.DashboardState
 import com.reelguard.ui.onboarding.OnboardingContent
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -58,5 +59,16 @@ class ComposeUiTest {
     fun dashboardShowsLimitReached() {
         rule.setContent { MaterialTheme { DashboardContent(state(Apps.YOUTUBE to 50), onOpenHealth = {}) } }
         rule.onNodeWithText("Limit reached").assertIsDisplayed()
+    }
+
+    @Test
+    fun dashboardSaysWhenBlockingNeedsPro() {
+        var openedPro = false
+        rule.setContent {
+            MaterialTheme { DashboardContent(state(Apps.YOUTUBE to 50), onOpenHealth = {}, onOpenPro = { openedPro = true }) }
+        }
+        rule.onNodeWithTag("blocking_off").assertIsDisplayed()
+        rule.onNodeWithText("Get Pro").performClick()
+        assertTrue(openedPro)
     }
 }

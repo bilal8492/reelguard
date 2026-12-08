@@ -44,10 +44,9 @@ enum class FrictionMode { NONE, WAIT, PHRASE }
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
-/** All user settings. [combinedLimit] applies to the sum of monitored apps; [perAppLimits] are optional extra caps. */
+/** All user settings. [combinedLimit] is the one daily limit: it applies to the sum of monitored apps. */
 data class Settings(
     val combinedLimit: Int = 50,
-    val perAppLimits: Map<String, Int> = emptyMap(),
     /** Minutes after local midnight at which the day rolls over. */
     val resetMinutes: Int = 0,
     val frictionMode: FrictionMode = FrictionMode.WAIT,
@@ -73,7 +72,16 @@ data class Settings(
     val widgetPromptDismissed: Boolean = false,
     /** Share anonymous usage statistics (Google Analytics for Firebase). On by default; switched off in Settings. */
     val shareUsage: Boolean = true,
+    /** Google Play said at the last check that a Pro subscription is active. */
+    val proSubscribed: Boolean = false,
+    /** Set up before ReelGuard had a paid plan: blocking stays free on this install. */
+    val earlyUser: Boolean = false,
 ) {
+    val hasPro: Boolean get() = proSubscribed || earlyUser
+
+    /** Whether reaching the limit actually blocks: the user wants it and it is unlocked. */
+    val blockingActive: Boolean get() = blockingEnabled && hasPro
+
     fun snoozeActive(now: Long) = snoozeUntil > now
 
     companion object {

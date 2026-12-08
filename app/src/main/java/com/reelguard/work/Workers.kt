@@ -11,6 +11,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.reelguard.billing.BillingRepository
 import com.reelguard.data.datastore.HealthRepository
 import com.reelguard.data.datastore.SettingsRepository
 import com.reelguard.data.repo.SelectorRepository
@@ -108,10 +109,13 @@ class WidgetRefreshWorker
         private val health: HealthRepository,
         private val notifier: Notifier,
         private val selectors: SelectorRepository,
+        private val billing: BillingRepository,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
             widget.request(force = true)
             selectors.refresh()
+            // So a cancelled or renewed subscription is noticed even if the app is not opened.
+            billing.refresh()
             val s = settings.current()
             val wantsAlerts = s.onboardingDone && s.notifyServiceStop
             if (wantsAlerts && !isServiceEnabled(context) && !health.current().stopNotified) {
