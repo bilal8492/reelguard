@@ -13,6 +13,7 @@ import com.reelguard.domain.EvaluateLimit
 import com.reelguard.ui.dashboard.DashboardContent
 import com.reelguard.ui.dashboard.DashboardState
 import com.reelguard.ui.onboarding.OnboardingContent
+import com.reelguard.ui.settings.PaymentsHelpDialog
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -36,6 +37,17 @@ class ComposeUiTest {
         rule.onNodeWithTag("deny").performClick()
         rule.onNodeWithTag("disclosure_title").assertDoesNotExist()
         rule.onNodeWithTag("allow").assertIsDisplayed()
+        // Heads-up that Google Pay can refuse payments while the service is on, shown before the user switches it on.
+        rule.onNodeWithText("Paying with Google Pay?").assertExists()
+    }
+
+    @Test
+    fun paymentsHelpExplainsTheGooglePayBlockAndLinksToAccessibilitySettings() {
+        rule.setContent { MaterialTheme { PaymentsHelpDialog(onDismiss = {}) } }
+        rule.onNodeWithText("Payments blocked", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("switch ReelGuard off", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Open accessibility settings").assertIsDisplayed()
+        rule.onNodeWithText("Close").assertIsDisplayed()
     }
 
     private fun state(

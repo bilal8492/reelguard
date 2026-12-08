@@ -200,6 +200,7 @@ fun OnboardingContent(
                     if (declined && !enabled) {
                         Text(stringResource(R.string.ob_declined), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
                     }
+                    PaymentsNote()
                 }
                 WIDGET_STEP -> {
                     Copy(stringResource(R.string.ob_widget_title), stringResource(R.string.widget_prompt_body))
@@ -320,6 +321,21 @@ private fun Copy(
 ) {
     Text(title, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
     Text(body, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+}
+
+/** Google Pay and some banking apps refuse payments while any downloaded app's accessibility service is on; say so before it happens. */
+@Composable
+private fun PaymentsNote() {
+    AppCard(Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.ob_payments_title), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.ob_payments_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
 }
 
 /** Roughly what the home-screen widget looks like, using the limit just picked. */

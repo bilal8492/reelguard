@@ -93,6 +93,11 @@ Instagram, YouTube, Snapchat and Facebook do not tell other apps what you are wa
 see whether the Reels or Shorts screen is showing and when you swipe to the next one. It ignores every other app. You turn
 it on yourself in Android Settings and can turn it off at any time. ReelGuard explains this before it asks for the permission.
 
+GOOD TO KNOW
+Google Pay and some banking apps can refuse payments while a downloaded app has an accessibility service on. This is their
+protection against phone scams. Switch ReelGuard off in Settings > Accessibility before you pay, and back on afterwards. If
+Google Pay already shows "Payments blocked", switch ReelGuard off and restart your phone. ReelGuard explains this in the app too.
+
 OPEN SOURCE
 ReelGuard is free and open source (MIT): https://github.com/bilal8492/reelguard
 
@@ -228,3 +233,107 @@ content."
   currently say "ReelGuard is not on Google Play"), and keep the APK as the secondary one.
 - Once it is public, the promo video and the website's privacy statement should match the app (the video still says
   "No analytics", which is no longer true).
+
+## 10. Known limitation: Google Pay and other payment apps
+
+**What testers saw (closed test, 2026-11).** With ReelGuard's accessibility service switched on, Google Pay in India shows
+"Payments blocked. Some apps have permission to make payments, take action." and tells the user to switch accessibility off
+for all downloaded apps, remove unknown apps and restart the phone.
+
+**Why it happens.** It is Google Pay's own check. We could not find Google documentation for this exact screen. It matches
+Google's *app access risk* signal in the Play Integrity API, which reports running apps that could capture the screen,
+control the device or draw overlays, and whose remediation dialog asks the user to close all such apps
+([verdicts](https://developer.android.com/google/play/integrity/verdicts#app-access-risk-verdict)). That signal excludes
+**verified accessibility services**: services that went through an enhanced Google Play accessibility review (the documented
+routes are publishing with `isAccessibilityTool` set to true, or requesting a review). Not every app that uses accessibility
+trips it; see the comparison below.
+
+**Why the app cannot opt out.**
+- The service configuration is not what decides it (see the comparison below): changing flags, capabilities or package
+  scoping is not the fix. What matters is how Google classifies the app, and only Google can change that.
+- Play policy allows `isAccessibilityTool` only for services designed to help people with disabilities use their device
+  ([policy](https://support.google.com/googleplay/android-developer/answer/10964491)). ReelGuard is a digital-wellbeing app,
+  so declaring it would be a false declaration, and the policy warns that deceptive or non-declared uses can lead to app
+  suspension or developer-account termination. Keep it at `false`, as declared in section 7.
+- There is no other on-device way to know that Reels/Shorts is on screen (section 7), so avoiding the service would mean
+  dropping the product.
+- Expect more of this: Android Authority reported that Google is testing an Advanced Protection Mode that blocks the
+  accessibility services of apps that are not accessibility tools (Android Canary 2602; not announced for a stable release):
+  <https://www.androidauthority.com/android-advanced-protection-mode-accessibility-apk-teardown-3640742/>
+
+**What the app does about it.** It tells people before it can surprise them: a note on the "turn on the accessibility service"
+step of onboarding, a Settings > Help entry ("Google Pay says "Payments blocked"?") that explains it and opens Accessibility
+settings, and a "ReelGuard stopped working" notification that says the service may have been switched off to pay and offers to
+turn it back on.
+
+**Tested on a real phone (2026-11-13: Samsung SM-S928B, Android 17, Google Pay 356.1.4, ReelGuard 0.1.4 from Play).** With the
+service on, Google Pay blocked the payment. Switching ReelGuard off did **not** clear the block; restarting the phone did, as
+the block screen itself says. This is the maintainer's report of the sequence: the phone's usage log shows the matching
+screens and the restart at 11:34, but not what Google Pay displayed.
+
+**What to tell testers and users.** Switch ReelGuard off *before* paying and back on afterwards. If Google Pay already shows
+"Payments blocked", switching off is not enough: also restart the phone.
+
+**Consequence for features.** A one-tap "Pause for payments" cannot rescue a payment that was already blocked. It could only
+help if it runs before the first payment attempt, and whether that avoids the block is **not verified**. Test: restart (service
+off, Google Pay works), switch ReelGuard on for a minute without opening Google Pay, switch it off, then start a payment. If
+that is not blocked, the block is set by a payment attempt while the service is on, and pausing in time (or pausing
+automatically when a payment app opens) is worth building. If it is blocked, having the service on at all poisons the boot
+session until a restart, and ReelGuard and Google Pay cannot share a session.
+
+**Comparison with another Play app (same phone, 2026-11-13).** A comparable Play-distributed Reels counter (installed from
+Play, version 23.0.660) was switched on and Google Pay then worked normally, on the maintainer's report. Its declared service
+is *not* narrower than ReelGuard's, and Android does not tag it as an accessibility tool either (the `A11yTool` tag in
+`dumpsys accessibility`, which Samsung's and Google's real accessibility services carry):
+
+| Declared in the service config | ReelGuard | Other app |
+| --- | --- | --- |
+| Tagged `A11yTool` (`isAccessibilityTool`) | no | no |
+| `packageNames` scoping | none (all apps) | none (all apps) |
+| `canRetrieveWindowContent` | yes | yes |
+| `canPerformGestures` | no | yes |
+| Flags | `flagReportViewIds`, `flagIncludeNotImportantViews` | those two, plus `flagRetrieveInteractiveWindows` |
+| Event types | window state, window content, view scrolled | those, plus windows changed |
+
+Conclusion: nothing in ReelGuard's declared service can be what Google Pay reacts to, because the other app declares the same
+or more and is not blocked. The difference is on Google's side: whether the app or service is verified or otherwise trusted.
+Likely explanations, in order: it has passed Play's accessibility review as a production app (ReelGuard is only in closed
+testing); Google verified it on request; or reputation signals for an established app. We cannot tell which from the phone.
+
+**Plan to get ReelGuard recognised (the only fix that removes the toggling for users).**
+1. Make sure the Accessibility API declaration (section 7) is submitted and approved, and move from closed testing to
+   production (section 8).
+2. Do **not** use the Issue Tracker form linked from the Play Integrity documentation ("Play Integrity API accessibility
+   request", <https://issuetracker.google.com/issues/new?component=1152695&template=1949138>). We opened it on 2026-11-13 and
+   its template is for *genuine accessibility apps*, mainly builds distributed outside Google Play: it asks for company name,
+   official website, APKs from other app stores and the signing-certificate fingerprint, and says apps on Google Play with the
+   same package name and signing certificate are already covered. ReelGuard is a digital-wellbeing app, not an accessibility
+   tool, so the form does not fit and filing it would misstate what the app is.
+3. If Google Pay still blocks after the production release is approved, ask **Play Developer Support** (Play Console > Help >
+   Contact support; <https://support.google.com/googleplay/android-developer/gethelp>) whether a Play app with an approved
+   Accessibility API declaration that is not an accessibility tool is expected to trigger the app access risk block, and what
+   is needed to be treated like comparable Play apps. Draft text: section 11.
+4. After each Play release, re-test on a phone with Google Pay (service on, start a payment): blocked or not.
+
+## 11. Draft: question to Play Developer Support (send after production approval, if Google Pay still blocks)
+
+Use Play Console > Help > Contact support (needs the developer account). Fill in the bracketed parts. Keep it factual: do not
+call ReelGuard an accessibility tool.
+
+> **App:** ReelGuard (package `com.reelguard`), [production / closed testing] on Google Play. Source code:
+> <https://github.com/bilal8492/reelguard>. Privacy policy: <https://bilalansari.in/reelguard/privacy.html>.
+>
+> **What the accessibility service does:** it detects whether Instagram Reels or YouTube Shorts is on screen and counts swipes
+> so that a limit chosen by the user can be enforced (digital wellbeing). It is not an accessibility tool, and
+> `isAccessibilityTool` is deliberately not set. The Play Console Accessibility API declaration is [submitted / approved] with
+> this purpose. Content of other apps is not read or stored, and nothing from the service leaves the device.
+>
+> **Problem:** with the service enabled, Google Pay (India, version 356.1.4, Samsung SM-S928B, Android 17) shows "Payments
+> blocked. Some apps have permission to make payments, take action." and keeps blocking until the phone is restarted, even after
+> the service is switched off. We believe this is the Play Integrity app access risk signal.
+>
+> **Question:** is a Play-distributed app with an approved Accessibility API declaration, that is not an accessibility tool,
+> expected to trigger this block? If so, what is required for the service to be treated as verified? For reference, on the same
+> phone another Play-distributed Reels counter, whose service declares equal or broader capabilities, is not blocked.
+>
+> Attach: a screenshot of the block screen. Build tested: ReelGuard 0.1.4 (versionCode 5), installed from Google Play.
